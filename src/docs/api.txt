@@ -1,0 +1,471 @@
+# fn | Event functions | Script life | Write these in a script and the engine calls them at the right time.
+Awake() ~ Once, as soon as the object exists. Use it to set up this object.
+OnEnable() ~ Each time the script or its object is switched on.
+Start() ~ Once, before the first Update. Every other object's Awake has run by now.
+FixedUpdate() ~ 50 times a second, in step with physics. Put forces here.
+Update() ~ Every frame. Put input and movement here.
+LateUpdate() ~ Every frame, after every Update. Good for cameras that follow something.
+OnGUI() ~ Every frame, to draw text and buttons on the screen.
+OnDisable() ~ When the script or its object is switched off.
+OnDestroy() ~ Before the object is removed.
+OnApplicationQuit() ~ When the game closes.
+OnCollisionEnter(other) ~ Two colliders started touching. `other` is the other GameObject.
+OnCollisionStay(other) ~ Every physics step while they touch.
+OnCollisionExit(other) ~ They stopped touching.
+OnTriggerEnter(other) ~ Something entered a collider with Is Trigger on.
+OnTriggerStay(other) ~ Every physics step while inside.
+OnTriggerExit(other) ~ It left.
+OnMouseEnter() ~ The pointer moved onto this object's collider.
+OnMouseOver() ~ Every frame while it is there.
+OnMouseExit() ~ It moved off.
+OnMouseDown() ~ The left button was pressed on this object.
+OnMouseDrag() ~ Every frame while it is held.
+OnMouseUp() ~ It was let go.
+OnMouseUpAsButton() ~ It was let go over the same object, like a button click.
+
+# | Global functions | Script life | Available everywhere.
+Instantiate(object) ~ Copy an object, or make one from a prefab by its name. Add a position, or a position and a rotation, or a parent transform. Returns the new GameObject.
+Destroy(object) ~ Remove an object or a component once the current functions are done. Add a number to wait that many seconds.
+DontDestroyOnLoad(object) ~ Keep an object when another scene is loaded.
+Exists(object) ~ False once the object or component has been destroyed.
+Invoke(function, seconds) ~ Call one of this script's functions later. The name goes in quotes.
+InvokeRepeating(function, seconds, every) ~ Call it again and again.
+CancelInvoke(function) ~ Stop those calls. Leave the name out to stop all of them.
+IsInvoking(function) ~ Is a call waiting?
+Vector3(x, y, z) ~ A position, direction or size. z may be left out.
+Vector2(x, y) ~ The same as Vector3(x, y, 0).
+Color(r, g, b) ~ A colour. Each part goes from 0 to 1.
+Rect(x, y, width, height) ~ An area of the screen, counted from the top left.
+Quaternion(x, y, z, w) ~ A rotation from its four parts. Quaternion.Euler is usually easier.
+GameObject(name) ~ Make a new, empty object.
+print(value) ~ Write to the Console.
+
+# gameObject | GameObject | Objects | The object this script is on, or any other one. Components have these too, except the parts about being active.
+name ~ The object's name.
+tag ~ A word to find it by, such as "Enemy".
+layer ~ 0 to 31. Used by rays and Physics.IgnoreLayerCollision.
+activeSelf ~ Is it switched on?
+activeInHierarchy ~ Is it switched on, and every parent too?
+transform ~ Its Transform.
+rigidbody ~ Its Rigidbody. The same goes for light, renderer, collider, camera, audio, controller and particles.
+SetActive(on) ~ Switch it on or off.
+CompareTag(tag) ~ Does it have this tag?
+GetComponent(name) ~ A component by name, such as "Light", or a script by its file name. Gives () if there is none.
+GetComponentInChildren(name) ~ Look in this object, then everything inside it.
+GetComponentInParent(name) ~ Look in this object, then its parents.
+GetComponentsInChildren(name) ~ All of them, as a list.
+AddComponent(name) ~ Add a component or a script. Returns it.
+SendMessage(function, value) ~ Call a function on every script of this object. The value may be left out.
+BroadcastMessage(function, value) ~ The same, for everything inside it as well.
+
+# GameObject | GameObject (finding) | Objects | Find objects and make new ones.
+Find(name) ~ The first active object with this name. "Parent/Child" works. Gives () if there is none.
+FindWithTag(tag) ~ The first active object with this tag.
+FindGameObjectsWithTag(tag) ~ All of them, as a list.
+FindObjectsOfType(component) ~ Every active component of this kind, as a list. Scripts too.
+CreatePrimitive(shape) ~ "Cube", "Sphere", "Capsule", "Cylinder", "Plane" or "Quad", with a collider.
+
+# script | Other scripts | Objects | What GetComponent("MyScript") gives you.
+Call(function, value) ~ Call one of its functions and get the answer. Up to two values.
+enabled ~ Is the script switched on?
+
+# transform | Transform | Objects | Where an object is, how it is turned and how big it is.
+position ~ Position in the world.
+localPosition ~ Position inside the parent.
+rotation ~ Rotation in the world, as a Quaternion.
+localRotation ~ Rotation inside the parent.
+eulerAngles ~ Rotation in the world, in degrees.
+localEulerAngles ~ Rotation inside the parent, in degrees.
+localScale ~ Size inside the parent.
+lossyScale ~ Size in the world. Can't be set.
+forward ~ The direction it faces (blue arrow). Can be set.
+right ~ The direction to its right.
+up ~ The direction above it.
+parent ~ The parent's transform, or (). Can be set.
+root ~ The topmost parent.
+childCount ~ How many objects are directly inside it.
+gameObject ~ The object it belongs to.
+Translate(v) ~ Move along its own axes. Add Space.World for the world's axes. Also takes x, y, z.
+Rotate(v) ~ Turn by degrees. Add Space.World for the world's axes. Also takes x, y, z, or an axis and an angle.
+RotateAround(point, axis, degrees) ~ Swing around a point.
+LookAt(target) ~ Face a position or a transform.
+SetParent(parent, keepWorld) ~ Put it inside another object. keepWorld is true unless you say false.
+SetPositionAndRotation(position, rotation) ~ Set both.
+GetChild(index) ~ The child with this number, from 0.
+Find(name) ~ A child by name, or "Arm/Hand". Gives () if there is none.
+IsChildOf(transform) ~ Is it inside that one?
+DetachChildren() ~ Let go of everything inside it.
+GetSiblingIndex() ~ Its place in the list.
+SetSiblingIndex(index) ~ Change its place in the list.
+TransformPoint(v) ~ From its own space to the world.
+InverseTransformPoint(v) ~ From the world to its own space.
+TransformDirection(v) ~ The same for directions. Size is ignored.
+InverseTransformDirection(v) ~ And back.
+TransformVector(v) ~ The same for directions, with size.
+InverseTransformVector(v) ~ And back.
+
+# rigidbody | Rigidbody | Physics | Lets physics move an object.
+velocity ~ Speed and direction. linearVelocity is the same.
+angularVelocity ~ Spin, in radians per second.
+mass ~ Weight in kilograms.
+drag ~ Slows movement. linearDamping is the same.
+angularDrag ~ Slows spin. angularDamping is the same.
+useGravity ~ Does it fall?
+isKinematic ~ True means only scripts move it.
+freezeRotation ~ Stop physics turning it.
+freezePosition ~ Axes it may not move along, such as Vector3(1, 0, 0).
+position ~ The same as transform.position.
+rotation ~ The same as transform.rotation.
+AddForce(force, mode) ~ Push. The mode is ForceMode.Force, Impulse, Acceleration or VelocityChange.
+AddImpulse(force) ~ One sudden push.
+AddRelativeForce(force, mode) ~ Push along its own axes.
+AddTorque(torque, mode) ~ Twist.
+AddRelativeTorque(torque, mode) ~ Twist around its own axes.
+AddForceAtPosition(force, point, mode) ~ Push at a point, which also spins it.
+AddExplosionForce(force, center, radius) ~ Push away from a point. Add a number to lift it as well.
+MovePosition(position) ~ Move there at the next physics step.
+MoveRotation(rotation) ~ Turn there.
+GetPointVelocity(point) ~ How fast a point on it moves.
+
+# collider | Collider | Physics | The shape that touches things.
+enabled ~ Is it switched on?
+isTrigger ~ True lets things pass through and calls OnTriggerEnter.
+center ~ Offset from the object.
+size ~ Size of a box.
+radius ~ Radius of a sphere or capsule.
+bounciness ~ 0 to 1.
+friction ~ 0 is ice.
+bounds ~ The box around it: center, size, min and max.
+
+# controller | CharacterController | Physics | Walks without being pushed by physics. Add it instead of a Rigidbody.
+Move(motion) ~ Walk this far, sliding along walls and climbing steps. Returns true on the ground.
+SimpleMove(speed) ~ Walk at this speed, with gravity added.
+isGrounded ~ Was it on the ground after the last Move?
+velocity ~ How fast it really moved.
+height ~ Height of the capsule.
+radius ~ Its radius.
+center ~ Its offset from the object.
+slopeLimit ~ The steepest slope it can climb, in degrees.
+stepOffset ~ The highest step it can climb.
+
+# Physics | Physics | Physics | Ask about the world. Masks are bits: 1 << 3 means layer 3.
+gravity ~ The pull on everything. Vector3(0, -9.81, 0) to begin with.
+Raycast(origin, direction, distance, mask) ~ The first thing a ray hits, or (). The result has point, normal, distance, gameObject, transform, collider and rigidbody. Distance and mask may be left out. Also takes a ray from a camera.
+RaycastAll(origin, direction, distance) ~ Everything it hits, nearest first.
+Linecast(a, b) ~ The first thing between two points, or ().
+SphereCast(origin, radius, direction, distance) ~ Like Raycast, with a thick ray.
+OverlapSphere(center, radius, mask) ~ Every object touching a sphere, as a list.
+OverlapBox(center, halfSize, rotation) ~ Every object touching a box.
+CheckSphere(center, radius, mask) ~ Is anything there?
+CheckBox(center, halfSize) ~ Is anything there?
+IgnoreLayerCollision(a, b, on) ~ Let two layers pass through each other. `on` may be left out.
+
+# Input | Input | Input and screen | Keyboard and mouse. Names such as "space" and KeyCode.Space both work.
+GetKey(key) ~ Is it held?
+GetKeyDown(key) ~ Was it pressed this frame?
+GetKeyUp(key) ~ Was it let go this frame?
+GetButton(name) ~ "Jump", "Fire1", "Fire2", "Fire3", "Submit" or "Cancel". Is it held?
+GetButtonDown(name) ~ Was it pressed this frame?
+GetButtonUp(name) ~ Was it let go this frame?
+GetAxis(name) ~ "Horizontal" or "Vertical" from -1 to 1, smoothed. Also "Mouse X", "Mouse Y" and "Mouse ScrollWheel".
+GetAxisRaw(name) ~ The same without smoothing.
+GetMouseButton(number) ~ 0 is left, 1 is right, 2 is middle. Is it held?
+GetMouseButtonDown(number) ~ Was it pressed this frame?
+GetMouseButtonUp(number) ~ Was it let go this frame?
+mousePosition ~ In pixels from the bottom left.
+mousePositionDelta ~ How far it moved this frame.
+mouseScrollDelta ~ How far the wheel turned, in y.
+anyKey ~ Is any key or button held?
+anyKeyDown ~ Was any pressed this frame?
+inputString ~ What was typed this frame.
+
+# Screen | Screen | Input and screen | The game's picture.
+width ~ Its width.
+height ~ Its height.
+fullScreen ~ Set to true or false. Built games only. F11 does the same.
+
+# Cursor | Cursor | Input and screen | The mouse pointer. Escape frees it in the editor.
+lockState ~ CursorLockMode.Locked holds it still, for first-person games. CursorLockMode.None lets go.
+visible ~ Show or hide it.
+
+# GUI | GUI | Input and screen | Text and buttons. Only works inside OnGUI. Set the style properties before drawing.
+Label(rect, text) ~ Write text.
+Box(rect, text) ~ A filled box with a title.
+Button(rect, text) ~ A button. Returns true when clicked.
+Toggle(rect, on, text) ~ A tick box. Returns whether it is on.
+HorizontalSlider(rect, value, low, high) ~ A slider. Returns the new value.
+TextField(rect, text) ~ A box to type in. Returns the new text.
+DrawTexture(rect, name) ~ A picture from assets/Textures.
+DrawRect(rect, color, alpha) ~ A plain rectangle.
+color ~ Colour of text and edges.
+backgroundColor ~ Colour of boxes and buttons.
+backgroundAlpha ~ How solid they are, 0 to 1.
+fontSize ~ Size of text. 16 to begin with.
+alignment ~ "Left", "Center" or "Right".
+
+# camera | Camera | Graphics | What the game looks through. The camera with the highest depth is shown.
+fieldOfView ~ How wide it sees, in degrees.
+orthographic ~ True removes perspective.
+orthographicSize ~ Half the height it sees when orthographic.
+nearClipPlane ~ Nearer things are not drawn.
+farClipPlane ~ Farther things are not drawn.
+backgroundColor ~ Used when skybox is false.
+skybox ~ Draw the sky?
+depth ~ The highest wins.
+aspect ~ Width divided by height.
+ScreenPointToRay(point) ~ A ray to give to Physics.Raycast.
+ViewportPointToRay(point) ~ The same, with 0 to 1 across the screen.
+WorldToScreenPoint(position) ~ Where it appears, in pixels. z is the distance in front.
+WorldToViewportPoint(position) ~ The same from 0 to 1.
+ScreenToWorldPoint(point) ~ Back again. Set z to the distance in front.
+ViewportToWorldPoint(point) ~ The same from 0 to 1.
+
+# Camera | Camera (main) | Graphics | Reach the camera from any script.
+main ~ The camera that is shown now, or ().
+
+# renderer | Renderer | Graphics | How an object looks.
+color ~ Its colour.
+alpha ~ 1 is solid, 0 can't be seen.
+emission ~ Light it gives off.
+metallic ~ 0 to 1.
+smoothness ~ 0 to 1.
+texture ~ A picture in assets/Textures. "" for none.
+tiling ~ How often the picture repeats.
+mesh ~ A primitive's name, or a model in assets/Models.
+castShadows ~ Does it cast a shadow?
+enabled ~ Is it drawn?
+
+# light | Light | Graphics | Lights up the scene.
+intensity ~ How bright.
+range ~ How far it reaches.
+spotAngle ~ How wide a spot light is.
+color ~ Its colour.
+type ~ "Directional", "Point" or "Spot".
+shadows ~ Does it make shadows? Only the first directional light can.
+enabled ~ Is it on?
+
+# particles | ParticleSystem | Graphics | Many small glowing dots: fire, smoke, sparks.
+Play() ~ Start again.
+Stop() ~ Make no more. Those in the air fade out.
+Clear() ~ Remove them all.
+Emit(count) ~ Make this many now.
+isPlaying ~ Is it making more?
+particleCount ~ How many there are.
+isLooping ~ Does it go on for ever?
+duration ~ Seconds it lasts when not looping.
+rate ~ How many per second.
+lifetime ~ Seconds each one lasts.
+speed ~ How fast they start.
+spread ~ Width of the cone in degrees. 180 is every way.
+gravity ~ 1 falls like everything else. Below 0 rises.
+size ~ Size at the start.
+endSize ~ Size at the end.
+color ~ Colour at the start.
+endColor ~ Colour at the end.
+
+# RenderSettings | RenderSettings | Graphics | Sky, fog and ambient light.
+skyColor ~ Colour above.
+horizonColor ~ Colour in the distance.
+groundColor ~ Colour below.
+ambientIntensity ~ Light that comes from everywhere.
+fog ~ Is there fog?
+fogColor ~ Its colour.
+fogDensity ~ How thick it is. 0.02 is light.
+
+# audio | AudioSource | Sound | Plays sounds from assets/Audio: .wav, .ogg or .mp3.
+clip ~ The sound's name.
+volume ~ 0 to 1.
+pitch ~ Speed. 1 is normal.
+mute ~ Silence it.
+isLooping ~ Play it over and over?
+playOnAwake ~ Start by itself?
+isPlaying ~ Is it playing now?
+spatialBlend ~ 0 is the same everywhere. 1 gets quieter with distance.
+minDistance ~ Full volume inside this distance.
+maxDistance ~ Silent outside this distance.
+Play() ~ Start from the beginning.
+Stop() ~ Stop.
+Pause() ~ Hold it there.
+UnPause() ~ Carry on.
+PlayOneShot(name, volume) ~ Play a sound over the top. The volume may be left out.
+
+# AudioSource | AudioSource (anywhere) | Sound | No object needed.
+PlayClipAtPoint(name, position, volume) ~ Play a sound at a place in the world.
+
+# SceneManager | SceneManager | Game | Move between scenes.
+LoadScene(scene) ~ By name, or by its number in Build Settings. Happens at the end of the frame.
+ReloadScene() ~ Start this scene again.
+GetActiveScene() ~ The scene's name and buildIndex.
+sceneCountInBuildSettings ~ How many scenes the game has.
+
+# Application | Application | Game | The game itself.
+Quit() ~ Close the game. In the editor, stop playing.
+OpenURL(address) ~ Open a web page in the browser.
+isEditor ~ Is it running inside Forge3D?
+isPlaying ~ Always true in scripts.
+platform ~ "LinuxPlayer", "WindowsPlayer", "LinuxEditor" or "WindowsEditor".
+productName ~ The game's name.
+companyName ~ From Build Settings.
+version ~ From Build Settings.
+persistentDataPath ~ The folder for saved files.
+
+# PlayerPrefs | PlayerPrefs | Game | Small values that are still there next time. Saved when the game closes.
+SetInt(key, value) ~ Remember a whole number.
+SetFloat(key, value) ~ Remember a number.
+SetString(key, value) ~ Remember text.
+GetInt(key, otherwise) ~ Read it back. `otherwise` is used if it isn't there, and may be left out.
+GetFloat(key, otherwise) ~ Read it back.
+GetString(key, otherwise) ~ Read it back.
+HasKey(key) ~ Is it there?
+DeleteKey(key) ~ Forget one.
+DeleteAll() ~ Forget everything.
+Save() ~ Save now.
+
+# Time | Time | Game | Clocks, in seconds.
+deltaTime ~ Since the last frame. Multiply movement by it.
+time ~ Since the game began.
+timeScale ~ 1 is normal, 0.5 is slow motion, 0 stops the game. Can be set.
+unscaledDeltaTime ~ Like deltaTime, but ignores timeScale.
+unscaledTime ~ Like time, but ignores timeScale.
+realtimeSinceStartup ~ The same as unscaledTime.
+timeSinceLevelLoad ~ Since this scene began.
+fixedDeltaTime ~ Between physics steps: 0.02.
+frameCount ~ How many frames so far.
+
+# Debug | Debug | Game | Find out what is going on. In editor only, except the Log functions.
+Log(value) ~ Write to the Console.
+LogWarning(value) ~ In yellow.
+LogError(value) ~ In red.
+Assert(ok, message) ~ An error if `ok` is false.
+Watch(name, value) ~ Show a live value in the Debug tab.
+Break() ~ Pause the game.
+DrawLine(a, b, color, seconds) ~ A line in the world. Colour and seconds may be left out.
+DrawRay(start, direction, color, seconds) ~ A line from a point.
+DrawSphere(center, radius, color, seconds) ~ A wire sphere.
+DrawBox(center, size, color, seconds) ~ A wire box.
+
+# Mathf | Mathf | Maths | Numbers. Angles for Sin and friends are in radians.
+PI ~ 3.14159…
+Deg2Rad ~ Multiply degrees by this to get radians.
+Rad2Deg ~ Multiply radians by this to get degrees.
+Infinity ~ Larger than any number.
+NegativeInfinity ~ Smaller than any number.
+Epsilon ~ A very small number.
+Abs(x) ~ Without the minus sign.
+Sign(x) ~ 1 or -1.
+Min(a, b) ~ The smaller.
+Max(a, b) ~ The larger.
+Clamp(x, low, high) ~ Keep it in between.
+Clamp01(x) ~ Keep it between 0 and 1.
+Floor(x) ~ Round down.
+Ceil(x) ~ Round up.
+Round(x) ~ Round. Halves go to the even number.
+FloorToInt(x) ~ Round down to a whole number.
+CeilToInt(x) ~ Round up to a whole number.
+RoundToInt(x) ~ Round to a whole number.
+Sqrt(x) ~ Square root.
+Pow(x, power) ~ x to a power.
+Exp(x) ~ e to a power.
+Log(x, base) ~ Logarithm. Natural if the base is left out.
+Log10(x) ~ Logarithm with base 10.
+Sin(x) ~ Sine.
+Cos(x) ~ Cosine.
+Tan(x) ~ Tangent.
+Asin(x) ~ Arc sine.
+Acos(x) ~ Arc cosine.
+Atan(x) ~ Arc tangent.
+Atan2(y, x) ~ The angle of a direction.
+Lerp(a, b, t) ~ Between a and b. t goes from 0 to 1.
+LerpUnclamped(a, b, t) ~ The same, with no limit on t.
+InverseLerp(a, b, x) ~ How far x is from a to b.
+LerpAngle(a, b, t) ~ Lerp for degrees, the short way round.
+MoveTowards(x, target, step) ~ Closer by at most one step.
+MoveTowardsAngle(x, target, step) ~ The same for degrees.
+DeltaAngle(a, b) ~ The shortest turn from a to b.
+SmoothStep(a, b, t) ~ Lerp that starts and ends gently.
+SmoothDamp(x, target, velocity, time) ~ Gives the next value and velocity. Keep the velocity for the next frame.
+Repeat(x, length) ~ Wrap round after length.
+PingPong(x, length) ~ Go up to length and back.
+PerlinNoise(x, y) ~ Smooth random numbers from 0 to 1.
+Approximately(a, b) ~ Almost equal?
+
+# Random | Random | Maths | Chance.
+value ~ 0 to 1.
+Range(low, high) ~ Between two numbers. With whole numbers, high is never picked.
+insideUnitSphere ~ A point inside a ball of radius 1.
+onUnitSphere ~ A point on its surface.
+insideUnitCircle ~ A point in a flat circle (x and y).
+rotation ~ Any rotation.
+ColorHSV() ~ Any colour.
+InitState(seed) ~ Get the same numbers every time.
+
+# vector | A vector | Maths | What positions, directions and colours are made of. Use + - * / and ==.
+x ~ The first part. r for colours.
+y ~ The second part. g for colours.
+z ~ The third part. b for colours.
+magnitude ~ Its length.
+sqrMagnitude ~ Its length squared, which is faster.
+normalized ~ The same direction with length 1.
+Normalize() ~ Make its length 1.
+Set(x, y, z) ~ Change all three.
+
+# Vector3 | Vector3 | Maths | Work with vectors.
+zero ~ (0, 0, 0)
+one ~ (1, 1, 1)
+up ~ (0, 1, 0)
+down ~ (0, -1, 0)
+right ~ (1, 0, 0)
+left ~ (-1, 0, 0)
+forward ~ (0, 0, 1)
+back ~ (0, 0, -1)
+Distance(a, b) ~ How far apart.
+Dot(a, b) ~ 1 if they point the same way, 0 if sideways, -1 if opposite (for length 1).
+Cross(a, b) ~ A direction at right angles to both.
+Angle(a, b) ~ Degrees between them.
+SignedAngle(a, b, axis) ~ Degrees, with a sign for the side.
+Lerp(a, b, t) ~ Between a and b.
+LerpUnclamped(a, b, t) ~ With no limit on t.
+Slerp(a, b, t) ~ Between two directions, along an arc.
+MoveTowards(a, b, step) ~ Closer by at most one step.
+RotateTowards(a, b, radians, length) ~ Turn one direction towards another.
+SmoothDamp(a, b, velocity, time) ~ Gives the next value and velocity.
+Reflect(direction, normal) ~ Bounce off a surface.
+Project(a, b) ~ The part of a along b.
+ProjectOnPlane(a, normal) ~ The part of a along a surface.
+ClampMagnitude(v, length) ~ Make it no longer than this.
+Scale(a, b) ~ Multiply part by part.
+Min(a, b) ~ The smaller of each part.
+Max(a, b) ~ The larger of each part.
+Normalize(v) ~ The same direction with length 1.
+
+# quaternion | A rotation | Maths | Multiply two to combine them. Multiply by a vector to turn it.
+eulerAngles ~ The same rotation in degrees.
+normalized ~ A tidied-up copy.
+w ~ The fourth part. There are also x, y and z.
+
+# Quaternion | Quaternion | Maths | Work with rotations.
+identity ~ No rotation.
+Euler(x, y, z) ~ From degrees. Also takes a vector.
+AngleAxis(degrees, axis) ~ A turn around an axis.
+LookRotation(forward, up) ~ Face a direction. `up` may be left out.
+FromToRotation(a, b) ~ The turn from one direction to another.
+Slerp(a, b, t) ~ Between two rotations.
+Lerp(a, b, t) ~ The same, faster and less even.
+RotateTowards(a, b, degrees) ~ Closer by at most this many degrees.
+Inverse(q) ~ The opposite turn.
+Angle(a, b) ~ Degrees between them.
+Dot(a, b) ~ 1 if they are the same.
+
+# Color | Color | Maths | Ready-made colours and mixing.
+white ~ (1, 1, 1)
+black ~ (0, 0, 0)
+gray ~ (0.5, 0.5, 0.5)
+red ~ (1, 0, 0)
+green ~ (0, 1, 0)
+blue ~ (0, 0, 1)
+yellow ~ (1, 0.92, 0.016)
+cyan ~ (0, 1, 1)
+magenta ~ (1, 0, 1)
+orange ~ (1, 0.4, 0)
+Lerp(a, b, t) ~ Mix two colours.
+HSVToRGB(h, s, v) ~ From hue, saturation and value, each 0 to 1.

@@ -1,0 +1,5 @@
+{
+  "files.associations": { "*.scene": "json" },
+  "files.exclude": { "target": true },
+  "debug.allowBreakpointsEverywhere": false
+}

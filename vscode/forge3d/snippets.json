@@ -1,0 +1,6 @@
+{
+  "Start": { "prefix": "Start", "body": ["fn Start() {", "\t$0", "}"] },
+  "Update": { "prefix": "Update", "body": ["fn Update() {", "\t$0", "}"] },
+  "FixedUpdate": { "prefix": "FixedUpdate", "body": ["fn FixedUpdate() {", "\t$0", "}"] },
+  "OnCollisionEnter": { "prefix": "OnCollisionEnter", "body": ["fn OnCollisionEnter(other) {", "\t$0", "}"] }
+}

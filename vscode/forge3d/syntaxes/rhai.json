@@ -1,0 +1,17 @@
+{
+  "scopeName": "source.rhai",
+  "patterns": [
+    { "name": "comment.line", "match": "//.*$" },
+    { "name": "comment.block", "begin": "/\\*", "end": "\\*/" },
+    { "name": "string.quoted", "begin": "\"", "end": "\"", "patterns": [{ "name": "constant.character.escape", "match": "\\\\." }] },
+    { "name": "string.template", "begin": "`", "end": "`" },
+    { "match": "\\b(fn)\\s+([A-Za-z_]\\w*)", "captures": { "1": { "name": "keyword.other" }, "2": { "name": "entity.name.function" } } },
+    { "name": "keyword.control", "match": "\\b(if|else|switch|while|loop|do|until|for|in|break|continue|return|throw|try|catch)\\b" },
+    { "name": "keyword.other", "match": "\\b(let|const|private|import|export|as)\\b" },
+    { "name": "constant.language", "match": "\\b(true|false)\\b" },
+    { "name": "variable.language", "match": "\\b(this|transform|gameObject|rigidbody|light|renderer)\\b" },
+    { "name": "support.class", "match": "\\b(Input|Time|Debug|GameObject|Mathf|Random|Vector3|Color)\\b" },
+    { "name": "entity.name.function", "match": "\\b[A-Za-z_]\\w*(?=\\s*\\()" },
+    { "name": "constant.numeric", "match": "\\b\\d[\\d_]*(\\.\\d+)?\\b" }
+  ]
+}

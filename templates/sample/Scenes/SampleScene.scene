@@ -1,0 +1,813 @@
+{
+  "objects": {
+    "1": {
+      "id": 1,
+      "name": "Main Camera",
+      "active": true,
+      "parent": null,
+      "children": [],
+      "transform": {
+        "position": [
+          0.0,
+          4.0,
+          -8.0
+        ],
+        "euler": [
+          22.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "components": [
+        {
+          "enabled": true,
+          "kind": {
+            "Camera": {
+              "fov": 60.0,
+              "near": 0.1,
+              "far": 500.0,
+              "skybox": true,
+              "background": [
+                0.03,
+                0.08,
+                0.19
+              ]
+            }
+          }
+        },
+        {
+          "enabled": true,
+          "kind": {
+            "Script": {
+              "path": "assets/Scripts/CameraFollow.rhai",
+              "fields": {}
+            }
+          }
+        }
+      ]
+    },
+    "2": {
+      "id": 2,
+      "name": "Directional Light",
+      "active": true,
+      "parent": null,
+      "children": [],
+      "transform": {
+        "position": [
+          0.0,
+          3.0,
+          0.0
+        ],
+        "euler": [
+          50.0,
+          -30.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "components": [
+        {
+          "enabled": true,
+          "kind": {
+            "Light": {
+              "kind": "Directional",
+              "color": [
+                1.0,
+                0.904,
+                0.672
+              ],
+              "intensity": 1.0,
+              "range": 10.0,
+              "spot_angle": 45.0,
+              "shadows": true
+            }
+          }
+        }
+      ]
+    },
+    "3": {
+      "id": 3,
+      "name": "Ground",
+      "active": true,
+      "parent": null,
+      "children": [],
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "euler": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          3.0,
+          1.0,
+          3.0
+        ]
+      },
+      "components": [
+        {
+          "enabled": true,
+          "kind": {
+            "MeshRenderer": {
+              "mesh": "Plane",
+              "color": [
+                0.32,
+                0.34,
+                0.36
+              ],
+              "metallic": 0.0,
+              "smoothness": 0.3,
+              "emission": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "cast_shadows": true
+            }
+          }
+        },
+        {
+          "enabled": true,
+          "kind": {
+            "Collider": {
+              "shape": {
+                "Box": {
+                  "size": [
+                    10.0,
+                    0.02,
+                    10.0
+                  ]
+                }
+              },
+              "center": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "bounciness": 0.0,
+              "friction": 0.6,
+              "is_trigger": false
+            }
+          }
+        }
+      ]
+    },
+    "4": {
+      "id": 4,
+      "name": "Player",
+      "active": true,
+      "parent": null,
+      "children": [],
+      "transform": {
+        "position": [
+          0.0,
+          0.5,
+          0.0
+        ],
+        "euler": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "components": [
+        {
+          "enabled": true,
+          "kind": {
+            "MeshRenderer": {
+              "mesh": "Sphere",
+              "color": [
+                0.8,
+                0.12,
+                0.06
+              ],
+              "metallic": 0.0,
+              "smoothness": 0.75,
+              "emission": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "cast_shadows": true
+            }
+          }
+        },
+        {
+          "enabled": true,
+          "kind": {
+            "Collider": {
+              "shape": {
+                "Sphere": {
+                  "radius": 0.5
+                }
+              },
+              "center": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "bounciness": 0.0,
+              "friction": 0.6,
+              "is_trigger": false
+            }
+          }
+        },
+        {
+          "enabled": true,
+          "kind": {
+            "Rigidbody": {
+              "mass": 1.0,
+              "drag": 0.0,
+              "angular_drag": 0.05,
+              "use_gravity": true,
+              "is_kinematic": false,
+              "freeze_rotation": false
+            }
+          }
+        },
+        {
+          "enabled": true,
+          "kind": {
+            "Script": {
+              "path": "assets/Scripts/PlayerController.rhai",
+              "fields": {}
+            }
+          }
+        }
+      ]
+    },
+    "5": {
+      "id": 5,
+      "name": "Crate 1",
+      "active": true,
+      "parent": null,
+      "children": [],
+      "transform": {
+        "position": [
+          -0.55,
+          0.5,
+          4.0
+        ],
+        "euler": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "components": [
+        {
+          "enabled": true,
+          "kind": {
+            "MeshRenderer": {
+              "mesh": "Cube",
+              "color": [
+                0.55,
+                0.3,
+                0.1
+              ],
+              "metallic": 0.0,
+              "smoothness": 0.25,
+              "emission": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "cast_shadows": true
+            }
+          }
+        },
+        {
+          "enabled": true,
+          "kind": {
+            "Collider": {
+              "shape": {
+                "Box": {
+                  "size": [
+                    1.0,
+                    1.0,
+                    1.0
+                  ]
+                }
+              },
+              "center": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "bounciness": 0.0,
+              "friction": 0.6,
+              "is_trigger": false
+            }
+          }
+        },
+        {
+          "enabled": true,
+          "kind": {
+            "Rigidbody": {
+              "mass": 1.0,
+              "drag": 0.0,
+              "angular_drag": 0.05,
+              "use_gravity": true,
+              "is_kinematic": false,
+              "freeze_rotation": false
+            }
+          }
+        }
+      ]
+    },
+    "6": {
+      "id": 6,
+      "name": "Crate 2",
+      "active": true,
+      "parent": null,
+      "children": [],
+      "transform": {
+        "position": [
+          0.55,
+          0.5,
+          4.0
+        ],
+        "euler": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "components": [
+        {
+          "enabled": true,
+          "kind": {
+            "MeshRenderer": {
+              "mesh": "Cube",
+              "color": [
+                0.55,
+                0.3,
+                0.1
+              ],
+              "metallic": 0.0,
+              "smoothness": 0.25,
+              "emission": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "cast_shadows": true
+            }
+          }
+        },
+        {
+          "enabled": true,
+          "kind": {
+            "Collider": {
+              "shape": {
+                "Box": {
+                  "size": [
+                    1.0,
+                    1.0,
+                    1.0
+                  ]
+                }
+              },
+              "center": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "bounciness": 0.0,
+              "friction": 0.6,
+              "is_trigger": false
+            }
+          }
+        },
+        {
+          "enabled": true,
+          "kind": {
+            "Rigidbody": {
+              "mass": 1.0,
+              "drag": 0.0,
+              "angular_drag": 0.05,
+              "use_gravity": true,
+              "is_kinematic": false,
+              "freeze_rotation": false
+            }
+          }
+        }
+      ]
+    },
+    "7": {
+      "id": 7,
+      "name": "Crate 3",
+      "active": true,
+      "parent": null,
+      "children": [],
+      "transform": {
+        "position": [
+          0.0,
+          1.5,
+          4.0
+        ],
+        "euler": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "components": [
+        {
+          "enabled": true,
+          "kind": {
+            "MeshRenderer": {
+              "mesh": "Cube",
+              "color": [
+                0.55,
+                0.3,
+                0.1
+              ],
+              "metallic": 0.0,
+              "smoothness": 0.25,
+              "emission": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "cast_shadows": true
+            }
+          }
+        },
+        {
+          "enabled": true,
+          "kind": {
+            "Collider": {
+              "shape": {
+                "Box": {
+                  "size": [
+                    1.0,
+                    1.0,
+                    1.0
+                  ]
+                }
+              },
+              "center": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "bounciness": 0.0,
+              "friction": 0.6,
+              "is_trigger": false
+            }
+          }
+        },
+        {
+          "enabled": true,
+          "kind": {
+            "Rigidbody": {
+              "mass": 1.0,
+              "drag": 0.0,
+              "angular_drag": 0.05,
+              "use_gravity": true,
+              "is_kinematic": false,
+              "freeze_rotation": false
+            }
+          }
+        }
+      ]
+    },
+    "8": {
+      "id": 8,
+      "name": "Pillar",
+      "active": true,
+      "parent": null,
+      "children": [],
+      "transform": {
+        "position": [
+          -4.0,
+          1.0,
+          2.0
+        ],
+        "euler": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "components": [
+        {
+          "enabled": true,
+          "kind": {
+            "MeshRenderer": {
+              "mesh": "Cylinder",
+              "color": [
+                0.55,
+                0.55,
+                0.6
+              ],
+              "metallic": 0.9,
+              "smoothness": 0.7,
+              "emission": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "cast_shadows": true
+            }
+          }
+        },
+        {
+          "enabled": true,
+          "kind": {
+            "Collider": {
+              "shape": {
+                "Capsule": {
+                  "radius": 0.5,
+                  "height": 2.0
+                }
+              },
+              "center": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "bounciness": 0.0,
+              "friction": 0.6,
+              "is_trigger": false
+            }
+          }
+        }
+      ]
+    },
+    "9": {
+      "id": 9,
+      "name": "Ramp",
+      "active": true,
+      "parent": null,
+      "children": [],
+      "transform": {
+        "position": [
+          4.5,
+          0.5,
+          2.0
+        ],
+        "euler": [
+          0.0,
+          0.0,
+          20.0
+        ],
+        "scale": [
+          4.0,
+          0.3,
+          2.5
+        ]
+      },
+      "components": [
+        {
+          "enabled": true,
+          "kind": {
+            "MeshRenderer": {
+              "mesh": "Cube",
+              "color": [
+                0.2,
+                0.35,
+                0.6
+              ],
+              "metallic": 0.0,
+              "smoothness": 0.4,
+              "emission": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "cast_shadows": true
+            }
+          }
+        },
+        {
+          "enabled": true,
+          "kind": {
+            "Collider": {
+              "shape": {
+                "Box": {
+                  "size": [
+                    1.0,
+                    1.0,
+                    1.0
+                  ]
+                }
+              },
+              "center": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "bounciness": 0.0,
+              "friction": 0.6,
+              "is_trigger": false
+            }
+          }
+        }
+      ]
+    },
+    "10": {
+      "id": 10,
+      "name": "Spinner",
+      "active": true,
+      "parent": null,
+      "children": [],
+      "transform": {
+        "position": [
+          -3.0,
+          1.2,
+          -2.0
+        ],
+        "euler": [
+          35.0,
+          0.0,
+          45.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "components": [
+        {
+          "enabled": true,
+          "kind": {
+            "MeshRenderer": {
+              "mesh": "Cube",
+              "color": [
+                0.1,
+                0.5,
+                0.2
+              ],
+              "metallic": 0.0,
+              "smoothness": 0.6,
+              "emission": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "cast_shadows": true
+            }
+          }
+        },
+        {
+          "enabled": true,
+          "kind": {
+            "Collider": {
+              "shape": {
+                "Box": {
+                  "size": [
+                    1.0,
+                    1.0,
+                    1.0
+                  ]
+                }
+              },
+              "center": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "bounciness": 0.0,
+              "friction": 0.6,
+              "is_trigger": false
+            }
+          }
+        },
+        {
+          "enabled": true,
+          "kind": {
+            "Script": {
+              "path": "assets/Scripts/Rotator.rhai",
+              "fields": {}
+            }
+          }
+        }
+      ]
+    },
+    "11": {
+      "id": 11,
+      "name": "Point Light",
+      "active": true,
+      "parent": null,
+      "children": [],
+      "transform": {
+        "position": [
+          -4.0,
+          2.6,
+          0.4
+        ],
+        "euler": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "components": [
+        {
+          "enabled": true,
+          "kind": {
+            "Light": {
+              "kind": "Point",
+              "color": [
+                1.0,
+                0.35,
+                0.1
+              ],
+              "intensity": 4.0,
+              "range": 10.0,
+              "spot_angle": 45.0,
+              "shadows": false
+            }
+          }
+        },
+        {
+          "enabled": true,
+          "kind": {
+            "Script": {
+              "path": "assets/Scripts/LightPulse.rhai",
+              "fields": {}
+            }
+          }
+        }
+      ]
+    }
+  },
+  "roots": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "next_id": 11,
+  "env": {
+    "sky": [
+      0.09,
+      0.2,
+      0.43
+    ],
+    "horizon": [
+      0.52,
+      0.64,
+      0.75
+    ],
+    "ground": [
+      0.12,
+      0.11,
+      0.1
+    ],
+    "ambient": 0.55
+  }
+}
