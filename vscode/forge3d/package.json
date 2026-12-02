@@ -4,32 +4,99 @@
   "description": "Debug Forge3D games and write Rhai scripts",
   "version": "0.2.0",
   "publisher": "local",
-  "engines": { "vscode": "^1.80.0" },
-  "categories": ["Debuggers", "Programming Languages"],
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Debuggers",
+    "Programming Languages"
+  ],
   "main": "./extension.js",
-  "activationEvents": ["onDebugResolve:forge3d", "onLanguage:rhai"],
+  "activationEvents": [
+    "onDebugResolve:forge3d",
+    "onLanguage:rhai"
+  ],
   "contributes": {
-    "languages": [{ "id": "rhai", "aliases": ["Rhai"], "extensions": [".rhai"], "configuration": "./language.json" }],
-    "grammars": [{ "language": "rhai", "scopeName": "source.rhai", "path": "./syntaxes/rhai.json" }],
-    "snippets": [{ "language": "rhai", "path": "./snippets.json" }],
-    "breakpoints": [{ "language": "rhai" }],
-    "debuggers": [{
-      "type": "forge3d",
-      "label": "Forge3D",
-      "languages": ["rhai"],
-      "configurationAttributes": {
-        "launch": { "properties": {
-          "port": { "type": "number", "default": 7707 },
-          "project": { "type": "string", "description": "The project folder. The open folder if left out." },
-          "program": { "type": "string", "description": "The editor program. Found automatically if left out." }
-        } },
-        "attach": { "properties": {
-          "port": { "type": "number", "default": 7707 },
-          "project": { "type": "string", "description": "The project folder. The open folder if left out." },
-          "play": { "type": "boolean", "default": false, "description": "Also press Play" }
-        } }
-      },
-      "initialConfigurations": [{ "name": "Play game (debug scripts)", "type": "forge3d", "request": "launch" }]
-    }]
+    "languages": [
+      {
+        "id": "rhai",
+        "aliases": [
+          "Rhai"
+        ],
+        "extensions": [
+          ".rhai"
+        ],
+        "configuration": "./language.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "rhai",
+        "scopeName": "source.rhai",
+        "path": "./syntaxes/rhai.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "rhai",
+        "path": "./snippets.json"
+      }
+    ],
+    "breakpoints": [
+      {
+        "language": "rhai"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "forge3d",
+        "label": "Forge3D",
+        "languages": [
+          "rhai"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "properties": {
+              "port": {
+                "type": "number",
+                "default": 7707
+              },
+              "project": {
+                "type": "string",
+                "description": "The project folder. The open folder if left out."
+              },
+              "program": {
+                "type": "string",
+                "description": "The editor program. Found automatically if left out."
+              }
+            }
+          },
+          "attach": {
+            "properties": {
+              "port": {
+                "type": "number",
+                "default": 7707
+              },
+              "project": {
+                "type": "string",
+                "description": "The project folder. The open folder if left out."
+              },
+              "play": {
+                "type": "boolean",
+                "default": false,
+                "description": "Also press Play"
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "name": "Play game (debug scripts)",
+            "type": "forge3d",
+            "request": "launch"
+          }
+        ]
+      }
+    ]
   }
 }

@@ -1,6 +1,13 @@
 {
   "version": "0.2.0",
   "configurations": [
-    { "name": "Debug the engine (Rust)", "type": "lldb", "request": "launch", "program": "${workspaceFolder}/target/debug/forge3d", "cwd": "${workspaceFolder}", "preLaunchTask": "build" }
+    {
+      "name": "Debug the engine (Rust)",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/target/debug/forge3d",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "build"
+    }
   ]
 }

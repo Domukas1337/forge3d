@@ -1,96 +1,543 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>
 <title>Forge3D Manual</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:viewport-fit-sides" content="cover" />
 <style>
-/* VOICE work: a reference people scan and search
+  /* VOICE work: a reference people scan and search
    IDEA the engine's own terminal: green on black, one fixed-width face, square corners
    PICTURE one frame of the game as a loop of stations, each event function where it runs
    COLOUR black-green ground, phosphor green, cyan for engine names, yellow for notes
    TYPE the fixed-width face the editor uses, system monospace as fallback
    LAYOUT left list of contents, right manual; on a phone the list folds under the search box */
-:root{color-scheme:light dark;--bg:light-dark(#f3faf5,#080c0a);--bar:light-dark(#e3f1e7,#0d1510);--ink:light-dark(#10291a,#b8e6c4);--dim:light-dark(#47674f,#7faa8c);--line:light-dark(#b4d3bf,#1f462e);--go:light-dark(#0a7a3a,#4af68a);--cy:light-dark(#0b6b78,#56d8e4);--ye:light-dark(#8a5a00,#ffc94d);--code:light-dark(#e9f5ed,#040605)}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:84px}
-body{background:var(--bg);color:var(--ink);font:16px/1.6 "Hack","Ubuntu Mono","JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;overflow-x:clip}
-a{color:var(--go)}
-a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--bar);border-bottom:1px solid var(--line);display:flex;gap:20px;align-items:center;padding-block:10px;padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
-.top b{color:var(--go);white-space:nowrap}
-.top input{flex:1;max-width:520px;font:inherit;color:var(--ink);background:var(--code);border:1px solid var(--line);padding:8px 12px;min-height:44px}
-.top output{color:var(--dim);font-size:14px;white-space:nowrap}
-.wrap{display:grid;grid-template-columns:240px minmax(0,1fr);gap:40px;max-width:1280px;margin:auto;padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
-nav{position:sticky;top:66px;align-self:start;max-height:calc(100vh - 66px);overflow-y:auto;padding-block:24px;font-size:14px}
-nav h3{font-size:14px;margin:16px 0 4px;color:var(--ye)}
-nav ul{list-style:none;margin:0;padding:0 0 0 12px;border-left:1px solid var(--line)}
-nav a{display:block;padding:2px 0;text-decoration:none;color:var(--ink)}
-nav a:hover{color:var(--go)}
-nav summary{display:none}
-main{padding-block:28px 80px}
-h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;color:var(--go)}
-h2{font-size:26px;line-height:1.15;margin:56px 0 12px;color:var(--go);border-top:1px solid var(--line);padding-top:20px}
-main h3{font-size:18px;margin:28px 0 6px;color:var(--cy)}
-p,main li{max-width:68ch}
-code{color:var(--cy);overflow-wrap:anywhere}
-pre{background:var(--code);border:1px solid var(--line);padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.5}
-pre code{color:inherit}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:15px}
-td,th{text-align:left;vertical-align:top;padding:7px 14px 7px 0;border-bottom:1px solid var(--line)}
-th{color:var(--ye)}
-td:first-child{white-space:nowrap;color:var(--go)}
-.loop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);margin:24px 0}
-.loop div{padding:14px 16px;border-right:1px solid var(--line);background:var(--bar)}
-.loop div:last-child{border:0}
-.loop b{display:block;color:var(--ye);margin-bottom:6px}
-.loop ol{margin:0;padding:0;list-style:none;font-size:14px}
-.loop li::before{content:"> ";color:var(--go)}
-.loop small{display:block;font-size:13px;color:var(--dim);margin-top:8px}
-.loop .each{background:color-mix(in srgb,var(--go) 14%,var(--bg))}
-.api dl{margin:8px 0 0;border-top:1px solid var(--line)}
-.api dl div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
-.api dt{color:var(--go);overflow-wrap:anywhere}
-.api dd{margin:0}
-.o,.a{color:var(--dim)}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
-@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr);gap:0}nav{position:static;max-height:none;padding-block:14px 0}nav summary{display:block;min-height:44px;line-height:44px;color:var(--go);cursor:pointer}.two{grid-template-columns:minmax(0,1fr)}.loop{grid-template-columns:repeat(2,minmax(0,1fr))}.loop div:nth-child(2){border-right:0}.loop div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
-@media(max-width:600px){.top output{display:none}.api dl div{grid-template-columns:minmax(0,1fr);gap:0}td:first-child{white-space:normal}.loop div{padding:10px}}
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f3faf5, #080c0a);
+    --bar: light-dark(#e3f1e7, #0d1510);
+    --ink: light-dark(#10291a, #b8e6c4);
+    --dim: light-dark(#47674f, #7faa8c);
+    --line: light-dark(#b4d3bf, #1f462e);
+    --go: light-dark(#0a7a3a, #4af68a);
+    --cy: light-dark(#0b6b78, #56d8e4);
+    --ye: light-dark(#8a5a00, #ffc94d);
+    --code: light-dark(#e9f5ed, #040605);
+  }
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
+  * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  html {
+    scroll-padding-top: 84px;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      16px/1.6 'Hack',
+      'Ubuntu Mono',
+      'JetBrains Mono',
+      ui-monospace,
+      Menlo,
+      Consolas,
+      monospace;
+    overflow-x: clip;
+  }
+  a {
+    color: var(--go);
+  }
+  a:focus-visible,
+  input:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--cy);
+    outline-offset: 2px;
+  }
+  .top {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 2;
+    background: var(--bar);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    padding-block: 10px;
+    padding-left: max(3vw, 16px, env(safe-area-inset-left, 0px));
+    padding-right: max(3vw, 16px, env(safe-area-inset-right, 0px));
+  }
+  .top b {
+    color: var(--go);
+    white-space: nowrap;
+  }
+  .top input {
+    flex: 1;
+    max-width: 520px;
+    font: inherit;
+    color: var(--ink);
+    background: var(--code);
+    border: 1px solid var(--line);
+    padding: 8px 12px;
+    min-height: 44px;
+  }
+  .top output {
+    color: var(--dim);
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .wrap {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 40px;
+    max-width: 1280px;
+    margin: auto;
+    padding-left: max(3vw, 16px, env(safe-area-inset-left, 0px));
+    padding-right: max(3vw, 16px, env(safe-area-inset-right, 0px));
+  }
+  nav {
+    position: sticky;
+    top: 66px;
+    align-self: start;
+    max-height: calc(100vh - 66px);
+    overflow-y: auto;
+    padding-block: 24px;
+    font-size: 14px;
+  }
+  nav h3 {
+    font-size: 14px;
+    margin: 16px 0 4px;
+    color: var(--ye);
+  }
+  nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 12px;
+    border-left: 1px solid var(--line);
+  }
+  nav a {
+    display: block;
+    padding: 2px 0;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  nav a:hover {
+    color: var(--go);
+  }
+  nav summary {
+    display: none;
+  }
+  main {
+    padding-block: 28px 80px;
+  }
+  h1 {
+    font-size: clamp(30px, 4vw, 44px);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+    color: var(--go);
+  }
+  h2 {
+    font-size: 26px;
+    line-height: 1.15;
+    margin: 56px 0 12px;
+    color: var(--go);
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
+  }
+  main h3 {
+    font-size: 18px;
+    margin: 28px 0 6px;
+    color: var(--cy);
+  }
+  p,
+  main li {
+    max-width: 68ch;
+  }
+  code {
+    color: var(--cy);
+    overflow-wrap: anywhere;
+  }
+  pre {
+    background: var(--code);
+    border: 1px solid var(--line);
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  pre code {
+    color: inherit;
+  }
+  .scroll {
+    overflow-x: auto;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 15px;
+  }
+  td,
+  th {
+    text-align: left;
+    vertical-align: top;
+    padding: 7px 14px 7px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  th {
+    color: var(--ye);
+  }
+  td:first-child {
+    white-space: nowrap;
+    color: var(--go);
+  }
+  .loop {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border: 1px solid var(--line);
+    margin: 24px 0;
+  }
+  .loop div {
+    padding: 14px 16px;
+    border-right: 1px solid var(--line);
+    background: var(--bar);
+  }
+  .loop div:last-child {
+    border: 0;
+  }
+  .loop b {
+    display: block;
+    color: var(--ye);
+    margin-bottom: 6px;
+  }
+  .loop ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+  }
+  .loop li::before {
+    content: '> ';
+    color: var(--go);
+  }
+  .loop small {
+    display: block;
+    font-size: 13px;
+    color: var(--dim);
+    margin-top: 8px;
+  }
+  .loop .each {
+    background: color-mix(in srgb, var(--go) 14%, var(--bg));
+  }
+  .api dl {
+    margin: 8px 0 0;
+    border-top: 1px solid var(--line);
+  }
+  .api dl div {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 20px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 15px;
+  }
+  .api dt {
+    color: var(--go);
+    overflow-wrap: anywhere;
+  }
+  .api dd {
+    margin: 0;
+  }
+  .o,
+  .a {
+    color: var(--dim);
+  }
+  .two {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  @media (max-width: 820px) {
+    .wrap {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    nav {
+      position: static;
+      max-height: none;
+      padding-block: 14px 0;
+    }
+    nav summary {
+      display: block;
+      min-height: 44px;
+      line-height: 44px;
+      color: var(--go);
+      cursor: pointer;
+    }
+    .two {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .loop {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .loop div:nth-child(2) {
+      border-right: 0;
+    }
+    .loop div:nth-child(-n + 2) {
+      border-bottom: 1px solid var(--line);
+    }
+  }
+  @media (max-width: 600px) {
+    .top output {
+      display: none;
+    }
+    .api dl div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    td:first-child {
+      white-space: normal;
+    }
+    .loop div {
+      padding: 10px;
+    }
+  }
 </style>
-<header class="top"><b>forge3d:~$</b><input id="find" type="search" placeholder="search, e.g. raycast" aria-label="Search the scripting reference" autocomplete="off"><output id="count" aria-live="polite">404 entries</output></header>
+<header class="top">
+  <b>forge3d:~$</b
+  ><input
+    id="find"
+    type="search"
+    placeholder="search, e.g. raycast"
+    aria-label="Search the scripting reference"
+    autocomplete="off"
+  /><output id="count" aria-live="polite"
+    >404
+    entries</output
+  >
+</header>
 <div class="wrap">
-<nav aria-label="Contents"><details id="toc" open><summary>Contents</summary>
-<h3>Manual</h3><ul><li><a href="#start">Getting started</a></li><li><a href="#editor">The editor</a></li><li><a href="#components">Components</a></li><li><a href="#scripts">Writing scripts</a></li><li><a href="#recipes">Recipes</a></li><li><a href="#prefabs">Prefabs and scenes</a></li><li><a href="#building">Building a game</a></li><li><a href="#debugging">Debugging</a></li><li><a href="#unity">Coming from Unity</a></li></ul>
-<h3>Script life</h3><ul><li><a href="#event-functions">Event functions</a></li><li><a href="#global-functions">Global functions</a></li></ul><h3>Objects</h3><ul><li><a href="#gameobject">GameObject</a></li><li><a href="#gameobject-finding">GameObject (finding)</a></li><li><a href="#other-scripts">Other scripts</a></li><li><a href="#transform">Transform</a></li></ul><h3>Physics</h3><ul><li><a href="#rigidbody">Rigidbody</a></li><li><a href="#collider">Collider</a></li><li><a href="#charactercontroller">CharacterController</a></li><li><a href="#physics">Physics</a></li></ul><h3>Input and screen</h3><ul><li><a href="#input">Input</a></li><li><a href="#screen">Screen</a></li><li><a href="#cursor">Cursor</a></li><li><a href="#gui">GUI</a></li></ul><h3>Graphics</h3><ul><li><a href="#camera">Camera</a></li><li><a href="#camera-main">Camera (main)</a></li><li><a href="#renderer">Renderer</a></li><li><a href="#light">Light</a></li><li><a href="#particlesystem">ParticleSystem</a></li><li><a href="#rendersettings">RenderSettings</a></li></ul><h3>Sound</h3><ul><li><a href="#audiosource">AudioSource</a></li><li><a href="#audiosource-anywhere">AudioSource (anywhere)</a></li></ul><h3>Game</h3><ul><li><a href="#scenemanager">SceneManager</a></li><li><a href="#application">Application</a></li><li><a href="#playerprefs">PlayerPrefs</a></li><li><a href="#time">Time</a></li><li><a href="#debug">Debug</a></li></ul><h3>Maths</h3><ul><li><a href="#mathf">Mathf</a></li><li><a href="#random">Random</a></li><li><a href="#a-vector">A vector</a></li><li><a href="#vector3">Vector3</a></li><li><a href="#a-rotation">A rotation</a></li><li><a href="#quaternion">Quaternion</a></li><li><a href="#color">Color</a></li></ul>
-</details></nav>
-<main>
-<div id="manual">
-<h1>Forge3D manual</h1>
-<p>Forge3D 0.1.0 is a small 3D game engine with an editor that works like Unity's. You place objects, add components, write scripts, press Play, and build the result for Linux or Windows.</p>
-<div class="loop" aria-label="The order in which event functions are called">
-<div><b>An object appears</b><ol><li>Awake</li><li>OnEnable</li><li>Start</li></ol><small>Once each</small></div>
-<div class="each"><b>Physics step</b><ol><li>FixedUpdate</li><li>OnCollision…</li><li>OnTrigger…</li></ol><small>50 times a second</small></div>
-<div class="each"><b>Frame</b><ol><li>Invoke, OnMouse…</li><li>Update</li><li>LateUpdate</li><li>OnGUI</li></ol><small>Then Destroy and LoadScene take effect</small></div>
-<div><b>It goes away</b><ol><li>OnDisable</li><li>OnDestroy</li></ol><small>OnApplicationQuit comes first when the game closes</small></div>
-</div>
+  <nav aria-label="Contents">
+    <details id="toc" open>
+      <summary>Contents</summary>
+      <h3>Manual</h3>
+      <ul>
+        <li><a href="#start">Getting started</a></li>
+        <li><a href="#editor">The editor</a></li>
+        <li><a href="#components">Components</a></li>
+        <li><a href="#scripts">Writing scripts</a></li>
+        <li><a href="#recipes">Recipes</a></li>
+        <li><a href="#prefabs">Prefabs and scenes</a></li>
+        <li><a href="#building">Building a game</a></li>
+        <li><a href="#debugging">Debugging</a></li>
+        <li><a href="#unity">Coming from Unity</a></li>
+      </ul>
+      <h3>Script life</h3><ul><li><a href="#event-functions">Event functions</a></li><li><a href="#global-functions">Global functions</a></li></ul><h3>Objects</h3><ul><li><a href="#gameobject">GameObject</a></li><li><a href="#gameobject-finding">GameObject (finding)</a></li><li><a href="#other-scripts">Other scripts</a></li><li><a href="#transform">Transform</a></li></ul><h3>Physics</h3><ul><li><a href="#rigidbody">Rigidbody</a></li><li><a href="#collider">Collider</a></li><li><a href="#charactercontroller">CharacterController</a></li><li><a href="#physics">Physics</a></li></ul><h3>Input and screen</h3><ul><li><a href="#input">Input</a></li><li><a href="#screen">Screen</a></li><li><a href="#cursor">Cursor</a></li><li><a href="#gui">GUI</a></li></ul><h3>Graphics</h3><ul><li><a href="#camera">Camera</a></li><li><a href="#camera-main">Camera (main)</a></li><li><a href="#renderer">Renderer</a></li><li><a href="#light">Light</a></li><li><a href="#particlesystem">ParticleSystem</a></li><li><a href="#rendersettings">RenderSettings</a></li></ul><h3>Sound</h3><ul><li><a href="#audiosource">AudioSource</a></li><li><a href="#audiosource-anywhere">AudioSource (anywhere)</a></li></ul><h3>Game</h3><ul><li><a href="#scenemanager">SceneManager</a></li><li><a href="#application">Application</a></li><li><a href="#playerprefs">PlayerPrefs</a></li><li><a href="#time">Time</a></li><li><a href="#debug">Debug</a></li></ul><h3>Maths</h3><ul><li><a href="#mathf">Mathf</a></li><li><a href="#random">Random</a></li><li><a href="#a-vector">A vector</a></li><li><a href="#vector3">Vector3</a></li><li><a href="#a-rotation">A rotation</a></li><li><a href="#quaternion">Quaternion</a></li><li><a href="#color">Color</a></li></ul>
+    </details>
+  </nav>
+  <main>
+    <div id="manual">
+      <h1>Forge3D manual</h1>
+      <p>
+        Forge3D
+        0.1.0
+        is a small 3D game engine with an editor that works like Unity's. You place objects, add
+        components, write scripts, press Play, and build the result for Linux or Windows.
+      </p>
+      <div class="loop" aria-label="The order in which event functions are called">
+        <div>
+          <b>An object appears</b>
+          <ol>
+            <li>Awake</li>
+            <li>OnEnable</li>
+            <li>Start</li>
+          </ol>
+          <small>Once each</small>
+        </div>
+        <div class="each">
+          <b>Physics step</b>
+          <ol>
+            <li>FixedUpdate</li>
+            <li>OnCollision…</li>
+            <li>OnTrigger…</li>
+          </ol>
+          <small>50 times a second</small>
+        </div>
+        <div class="each">
+          <b>Frame</b>
+          <ol>
+            <li>Invoke, OnMouse…</li>
+            <li>Update</li>
+            <li>LateUpdate</li>
+            <li>OnGUI</li>
+          </ol>
+          <small>Then Destroy and LoadScene take effect</small>
+        </div>
+        <div>
+          <b>It goes away</b>
+          <ol>
+            <li>OnDisable</li>
+            <li>OnDestroy</li>
+          </ol>
+          <small>OnApplicationQuit comes first when the game closes</small>
+        </div>
+      </div>
 
-<h2 id="start">Getting started</h2>
-<pre><code>cargo run --release                     # start window
+      <h2 id="start">Getting started</h2>
+      <pre><code>cargo run --release                     # start window
 cargo run --release -- path/to/project  # open a project</code></pre>
-<ol><li>Pick <b>new project</b>. The sample game is a ball you can roll around.</li><li>Add things with the GameObject menu.</li><li>Drag a script from the Project tab onto an object.</li><li>Press <b>Ctrl+P</b> to play. Changes made while playing are undone when you stop.</li><li>Press <b>Ctrl+B</b> to build the game.</li></ol>
-<p>A project is a folder with a <code>project.forge</code> file. Everything it uses is in <code>assets</code>:</p>
-<div class="scroll"><table><tr><th>Folder</th><th>What goes in it</th></tr><tr><td>Scenes</td><td>.scene files, made by the editor</td></tr><tr><td>Scripts</td><td>.rhai files</td></tr><tr><td>Prefabs</td><td>.prefab files, made from objects</td></tr><tr><td>Models</td><td>.obj files</td></tr><tr><td>Textures</td><td>.png and .jpg files</td></tr><tr><td>Audio</td><td>.wav, .ogg and .mp3 files</td></tr></table></div>
+      <ol>
+        <li>Pick <b>new project</b>. The sample game is a ball you can roll around.</li>
+        <li>Add things with the GameObject menu.</li>
+        <li>Drag a script from the Project tab onto an object.</li>
+        <li>Press <b>Ctrl+P</b> to play. Changes made while playing are undone when you stop.</li>
+        <li>Press <b>Ctrl+B</b> to build the game.</li>
+      </ol>
+      <p>
+        A project is a folder with a <code>project.forge</code> file. Everything it uses is in
+        <code>assets</code>:
+      </p>
+      <div class="scroll">
+        <table>
+          <tr>
+            <th>Folder</th>
+            <th>What goes in it</th>
+          </tr>
+          <tr>
+            <td>Scenes</td>
+            <td>.scene files, made by the editor</td>
+          </tr>
+          <tr>
+            <td>Scripts</td>
+            <td>.rhai files</td>
+          </tr>
+          <tr>
+            <td>Prefabs</td>
+            <td>.prefab files, made from objects</td>
+          </tr>
+          <tr>
+            <td>Models</td>
+            <td>.obj files</td>
+          </tr>
+          <tr>
+            <td>Textures</td>
+            <td>.png and .jpg files</td>
+          </tr>
+          <tr>
+            <td>Audio</td>
+            <td>.wav, .ogg and .mp3 files</td>
+          </tr>
+        </table>
+      </div>
 
-<h2 id="editor">The editor</h2>
-<div class="scroll"><table><tr><th>To do this</th><th>Do that</th></tr><tr><td>Move, rotate, scale</td><td>W, E, R, then drag the handles. Ctrl snaps.</td></tr><tr><td>Look around</td><td>Hold the right mouse button and fly with WASD, Q and E. Scroll zooms, middle button pans.</td></tr><tr><td>Focus on an object</td><td>F</td></tr><tr><td>Make a child object</td><td>Drag one object onto another in the Hierarchy</td></tr><tr><td>Use a texture or sound</td><td>Drag it from the Project tab onto an object</td></tr><tr><td>Make a prefab</td><td>Right-click an object, Make Prefab</td></tr><tr><td>Play, build, save</td><td>Ctrl+P, Ctrl+B, Ctrl+S</td></tr><tr><td>Copy, delete, undo, redo</td><td>Ctrl+D, Delete, Ctrl+Z, Ctrl+Y</td></tr><tr><td>Free a locked mouse</td><td>Escape</td></tr><tr><td>Sky, fog and gravity</td><td>The Lighting tab</td></tr></table></div>
+      <h2 id="editor">The editor</h2>
+      <div class="scroll">
+        <table>
+          <tr>
+            <th>To do this</th>
+            <th>Do that</th>
+          </tr>
+          <tr>
+            <td>Move, rotate, scale</td>
+            <td>W, E, R, then drag the handles. Ctrl snaps.</td>
+          </tr>
+          <tr>
+            <td>Look around</td>
+            <td>
+              Hold the right mouse button and fly with WASD, Q and E. Scroll zooms, middle button
+              pans.
+            </td>
+          </tr>
+          <tr>
+            <td>Focus on an object</td>
+            <td>F</td>
+          </tr>
+          <tr>
+            <td>Make a child object</td>
+            <td>Drag one object onto another in the Hierarchy</td>
+          </tr>
+          <tr>
+            <td>Use a texture or sound</td>
+            <td>Drag it from the Project tab onto an object</td>
+          </tr>
+          <tr>
+            <td>Make a prefab</td>
+            <td>Right-click an object, Make Prefab</td>
+          </tr>
+          <tr>
+            <td>Play, build, save</td>
+            <td>Ctrl+P, Ctrl+B, Ctrl+S</td>
+          </tr>
+          <tr>
+            <td>Copy, delete, undo, redo</td>
+            <td>Ctrl+D, Delete, Ctrl+Z, Ctrl+Y</td>
+          </tr>
+          <tr>
+            <td>Free a locked mouse</td>
+            <td>Escape</td>
+          </tr>
+          <tr>
+            <td>Sky, fog and gravity</td>
+            <td>The Lighting tab</td>
+          </tr>
+        </table>
+      </div>
 
-<h2 id="components">Components</h2>
-<div class="scroll"><table><tr><th>Component</th><th>What it does</th></tr><tr><td>Mesh Renderer</td><td>Draws a shape with a colour, texture, metal, smoothness, glow and transparency</td></tr><tr><td>Light</td><td>Directional (with shadows), point or spot. Up to 32 at once.</td></tr><tr><td>Camera</td><td>Perspective or orthographic. The highest depth is shown.</td></tr><tr><td>Rigidbody</td><td>Gravity, forces and collisions</td></tr><tr><td>Collider</td><td>Box, sphere, capsule or mesh. One per object. Can be a trigger.</td></tr><tr><td>Character Controller</td><td>Walks, slides along walls and climbs steps</td></tr><tr><td>Audio Source</td><td>Music and sounds, with distance</td></tr><tr><td>Particle System</td><td>Fire, smoke and sparks</td></tr><tr><td>Script</td><td>Your own code</td></tr></table></div>
+      <h2 id="components">Components</h2>
+      <div class="scroll">
+        <table>
+          <tr>
+            <th>Component</th>
+            <th>What it does</th>
+          </tr>
+          <tr>
+            <td>Mesh Renderer</td>
+            <td>Draws a shape with a colour, texture, metal, smoothness, glow and transparency</td>
+          </tr>
+          <tr>
+            <td>Light</td>
+            <td>Directional (with shadows), point or spot. Up to 32 at once.</td>
+          </tr>
+          <tr>
+            <td>Camera</td>
+            <td>Perspective or orthographic. The highest depth is shown.</td>
+          </tr>
+          <tr>
+            <td>Rigidbody</td>
+            <td>Gravity, forces and collisions</td>
+          </tr>
+          <tr>
+            <td>Collider</td>
+            <td>Box, sphere, capsule or mesh. One per object. Can be a trigger.</td>
+          </tr>
+          <tr>
+            <td>Character Controller</td>
+            <td>Walks, slides along walls and climbs steps</td>
+          </tr>
+          <tr>
+            <td>Audio Source</td>
+            <td>Music and sounds, with distance</td>
+          </tr>
+          <tr>
+            <td>Particle System</td>
+            <td>Fire, smoke and sparks</td>
+          </tr>
+          <tr>
+            <td>Script</td>
+            <td>Your own code</td>
+          </tr>
+        </table>
+      </div>
 
-<h2 id="scripts">Writing scripts</h2>
-<p>Scripts are written in <a href="https://rhai.rs/book/">Rhai</a>. Variables at the top appear in the Inspector. Inside functions, reach them with <code>this.</code> Nothing is written as <code>()</code>, which plays the part of null.</p>
-<pre><code>let speed = 6.0;       // shows in the Inspector
+      <h2 id="scripts">Writing scripts</h2>
+      <p>
+        Scripts are written in <a href="https://rhai.rs/book/">Rhai</a>. Variables at the top appear
+        in the Inspector. Inside functions, reach them with <code>this.</code> Nothing is written as
+        <code>()</code>, which plays the part of null.
+      </p>
+      <pre><code>let speed = 6.0;       // shows in the Inspector
 let coins = 0;
 
 fn Start() {
@@ -113,18 +560,29 @@ fn OnGUI() {
     GUI.fontSize = 24;
     GUI.Label(Rect(20, 20, 300, 30), "Coins: " + this.coins);
 }</code></pre>
-<p>Words such as <code>transform</code>, <code>rigidbody</code>, <code>light</code>, <code>renderer</code>, <code>collider</code>, <code>camera</code>, <code>audio</code>, <code>controller</code> and <code>particles</code> mean this object's own components.</p>
-<h3>Using another script</h3>
-<pre><code>let enemy = GameObject.Find("Enemy").GetComponent("Enemy");  // the file Enemy.rhai
+      <p>
+        Words such as <code>transform</code>, <code>rigidbody</code>, <code>light</code>,
+        <code>renderer</code>, <code>collider</code>, <code>camera</code>, <code>audio</code>,
+        <code>controller</code> and <code>particles</code> mean this object's own components.
+      </p>
+      <h3>Using another script</h3>
+      <pre><code>let enemy = GameObject.Find("Enemy").GetComponent("Enemy");  // the file Enemy.rhai
 enemy.health -= 1;                       // its variable
 let angry = enemy.Call("IsAngry");       // its function, with an answer
 other.SendMessage("TakeDamage", 5);      // whoever has that function</code></pre>
 
-<p>Put a component in a variable before changing it. <code>obj.GetComponent("Light").intensity = 2</code> is not allowed, but <code>obj.light.intensity = 2</code> is. While a script is running one of its functions, other scripts can't read its variables. <code>SendMessage</code> waits its turn.</p>
+      <p>
+        Put a component in a variable before changing it.
+        <code>obj.GetComponent("Light").intensity = 2</code> is not allowed, but
+        <code>obj.light.intensity = 2</code> is. While a script is running one of its functions,
+        other scripts can't read its variables. <code>SendMessage</code> waits its turn.
+      </p>
 
-<h2 id="recipes">Recipes</h2>
-<div class="two"><div><h3>First-person player</h3>
-<pre><code>// On an object with a Character Controller
+      <h2 id="recipes">Recipes</h2>
+      <div class="two">
+        <div>
+          <h3>First-person player</h3>
+          <pre><code>// On an object with a Character Controller
 // and a Camera as a child
 let speed = 5.0;
 let fall = 0.0;
@@ -147,8 +605,11 @@ fn Update() {
              + transform.forward * Input.GetAxis("Vertical");
     let step = Vector3.ClampMagnitude(walk, 1) * this.speed;
     controller.Move((step + Vector3.up * this.fall) * Time.deltaTime);
-}</code></pre></div><div><h3>Shoot what you click</h3>
-<pre><code>fn Update() {
+}</code></pre>
+        </div>
+        <div>
+          <h3>Shoot what you click</h3>
+          <pre><code>fn Update() {
     if !Input.GetMouseButtonDown(0) { return; }
     let ray = Camera.main.ScreenPointToRay(Input.mousePosition);
     let hit = Physics.Raycast(ray, 100);
@@ -158,62 +619,189 @@ fn Update() {
     if hit.rigidbody != () {
         hit.rigidbody.AddForce(ray.direction * 10, ForceMode.Impulse);
     }
-}</code></pre><h3>Spawn enemies</h3>
-<pre><code>let left = 10;
+}</code></pre>
+          <h3>Spawn enemies</h3>
+          <pre><code>let left = 10;
 fn Start() { InvokeRepeating("Spawn", 1, 2); }
 fn Spawn() {
     let p = Random.insideUnitCircle * 8;
     Instantiate("Enemy", Vector3(p.x, 1, p.y));
     this.left -= 1;
     if this.left == 0 { CancelInvoke(); }
-}</code></pre><h3>Main menu</h3>
-<pre><code>fn OnGUI() {
+}</code></pre>
+          <h3>Main menu</h3>
+          <pre><code>fn OnGUI() {
     let x = Screen.width / 2 - 100;
     if GUI.Button(Rect(x, 200, 200, 50), "Play") { SceneManager.LoadScene("Level1"); }
     if GUI.Button(Rect(x, 270, 200, 50), "Quit") { Application.Quit(); }
     GUI.Label(Rect(x, 340, 200, 30), "Best: " + PlayerPrefs.GetInt("best"));
-}</code></pre></div></div>
+}</code></pre>
+        </div>
+      </div>
 
-<h2 id="prefabs">Prefabs and scenes</h2>
-<p>A prefab is an object saved as a file, with everything inside it. Right-click an object in the Hierarchy and choose Make Prefab. Drag prefabs into the scene, or make copies with <code>Instantiate("Name", position)</code>. Copies don't change when the prefab does.</p>
-<p><code>SceneManager.LoadScene("Level2")</code> moves to another scene at the end of the frame. Objects marked with <code>DontDestroyOnLoad</code> come along. In a built game, only scenes listed in Build Settings exist.</p>
+      <h2 id="prefabs">Prefabs and scenes</h2>
+      <p>
+        A prefab is an object saved as a file, with everything inside it. Right-click an object in
+        the Hierarchy and choose Make Prefab. Drag prefabs into the scene, or make copies with
+        <code>Instantiate("Name", position)</code>. Copies don't change when the prefab does.
+      </p>
+      <p>
+        <code>SceneManager.LoadScene("Level2")</code> moves to another scene at the end of the
+        frame. Objects marked with <code>DontDestroyOnLoad</code> come along. In a built game, only
+        scenes listed in Build Settings exist.
+      </p>
 
-<h2 id="building">Building a game</h2>
-<ol><li>Choose File, Build Settings, or press Ctrl+B.</li><li>List the scenes. The first one opens first.</li><li>Set the name, version and window size.</li><li>Press <b>build for Linux</b> or <b>build for Windows</b>.</li></ol>
-<p>The game goes in the project's <code>Builds</code> folder. Give people the whole folder: the program needs the <code>data</code> folder beside it. Mistakes in scripts, missing files and scenes without a camera are reported before anything is made.</p>
-<pre><code>Builds/My Game-windows/
+      <h2 id="building">Building a game</h2>
+      <ol>
+        <li>Choose File, Build Settings, or press Ctrl+B.</li>
+        <li>List the scenes. The first one opens first.</li>
+        <li>Set the name, version and window size.</li>
+        <li>Press <b>build for Linux</b> or <b>build for Windows</b>.</li>
+      </ol>
+      <p>
+        The game goes in the project's <code>Builds</code> folder. Give people the whole folder: the
+        program needs the <code>data</code> folder beside it. Mistakes in scripts, missing files and
+        scenes without a camera are reported before anything is made.
+      </p>
+      <pre><code>Builds/My Game-windows/
     My Game.exe
     data/            scenes, scripts, models, textures and sounds</code></pre>
-<p>From a terminal:</p>
-<pre><code>forge3d --build linux   path/to/project
+      <p>From a terminal:</p>
+      <pre><code>forge3d --build linux   path/to/project
 forge3d --build windows path/to/project</code></pre>
-<h3>Windows games from Linux</h3>
-<p>Run <code>tools/setup-windows.sh</code> once. It downloads a compiler into your home folder and needs no admin password. The first Windows build takes a few minutes.</p>
-<h3>Good to know</h3>
-<ul><li>Linux games need a system at least as new as the one they were built on.</li><li>Scripts and other assets are copied as they are, so players can read them.</li><li>F11 switches full screen. Errors are written to <code>Player.log</code> in the game's save folder.</li><li>PlayerPrefs are kept in <code>~/.local/share</code> on Linux and <code>%APPDATA%</code> on Windows.</li></ul>
+      <h3>Windows games from Linux</h3>
+      <p>
+        Run <code>tools/setup-windows.sh</code> once. It downloads a compiler into your home folder
+        and needs no admin password. The first Windows build takes a few minutes.
+      </p>
+      <h3>Good to know</h3>
+      <ul>
+        <li>Linux games need a system at least as new as the one they were built on.</li>
+        <li>Scripts and other assets are copied as they are, so players can read them.</li>
+        <li>
+          F11 switches full screen. Errors are written to <code>Player.log</code> in the game's save
+          folder.
+        </li>
+        <li>
+          PlayerPrefs are kept in <code>~/.local/share</code> on Linux and <code>%APPDATA%</code> on
+          Windows.
+        </li>
+      </ul>
 
-<h2 id="debugging">Debugging</h2>
-<ul><li>Click beside a line number in the Script Editor to add a breakpoint. F5 continues, F10 steps over, F11 steps in, Shift+F11 steps out.</li><li>The Debug tab shows variables, the call stack and watches.</li><li>The Game tab has Stats, Colliders and game speed. The Console has Error Pause.</li><li>For VS Code, run <code>vscode/install.sh</code>, open a project's folder there and press F5.</li></ul>
+      <h2 id="debugging">Debugging</h2>
+      <ul>
+        <li>
+          Click beside a line number in the Script Editor to add a breakpoint. F5 continues, F10
+          steps over, F11 steps in, Shift+F11 steps out.
+        </li>
+        <li>The Debug tab shows variables, the call stack and watches.</li>
+        <li>The Game tab has Stats, Colliders and game speed. The Console has Error Pause.</li>
+        <li>
+          For VS Code, run <code>vscode/install.sh</code>, open a project's folder there and press
+          F5.
+        </li>
+      </ul>
 
-<h2 id="unity">Coming from Unity</h2>
-<div class="scroll"><table><tr><th>In Unity</th><th>In Forge3D</th></tr><tr><td>C# classes</td><td>One Rhai file per script. Fields are reached with <code>this.</code></td></tr><tr><td>null</td><td><code>()</code></td></tr><tr><td>GetComponent&lt;Light&gt;()</td><td><code>GetComponent("Light")</code></td></tr><tr><td>new Vector3(0, 1, 0)</td><td><code>Vector3(0, 1, 0)</code></td></tr><tr><td>out RaycastHit hit</td><td><code>let hit = Physics.Raycast(…)</code>, which is <code>()</code> for a miss</td></tr><tr><td>ref velocity (SmoothDamp)</td><td>The result has <code>value</code> and <code>velocity</code></td></tr><tr><td>Collision, Collider arguments</td><td>The other GameObject</td></tr><tr><td>Coroutines</td><td>Not available. Use <code>Invoke</code> and <code>InvokeRepeating</code>.</td></tr><tr><td>Canvas UI</td><td>Not available. Use <code>OnGUI</code>.</td></tr><tr><td>Animator, joints, NavMesh, terrain</td><td>Not available</td></tr></table></div>
-<h2 id="reference">Scripting reference</h2>
+      <h2 id="unity">Coming from Unity</h2>
+      <div class="scroll">
+        <table>
+          <tr>
+            <th>In Unity</th>
+            <th>In Forge3D</th>
+          </tr>
+          <tr>
+            <td>C# classes</td>
+            <td>One Rhai file per script. Fields are reached with <code>this.</code></td>
+          </tr>
+          <tr>
+            <td>null</td>
+            <td><code>()</code></td>
+          </tr>
+          <tr>
+            <td>GetComponent&lt;Light&gt;()</td>
+            <td><code>GetComponent("Light")</code></td>
+          </tr>
+          <tr>
+            <td>new Vector3(0, 1, 0)</td>
+            <td><code>Vector3(0, 1, 0)</code></td>
+          </tr>
+          <tr>
+            <td>out RaycastHit hit</td>
+            <td><code>let hit = Physics.Raycast(…)</code>, which is <code>()</code> for a miss</td>
+          </tr>
+          <tr>
+            <td>ref velocity (SmoothDamp)</td>
+            <td>The result has <code>value</code> and <code>velocity</code></td>
+          </tr>
+          <tr>
+            <td>Collision, Collider arguments</td>
+            <td>The other GameObject</td>
+          </tr>
+          <tr>
+            <td>Coroutines</td>
+            <td>Not available. Use <code>Invoke</code> and <code>InvokeRepeating</code>.</td>
+          </tr>
+          <tr>
+            <td>Canvas UI</td>
+            <td>Not available. Use <code>OnGUI</code>.</td>
+          </tr>
+          <tr>
+            <td>Animator, joints, NavMesh, terrain</td>
+            <td>Not available</td>
+          </tr>
+        </table>
+      </div>
+      <h2 id="reference">Scripting reference</h2>
+    </div>
+    <div id="api"><section class="api" id="event-functions"><h3>Event functions</h3><p>Write these in a script and the engine calls them at the right time.</p><dl><div data-n="awake"><dt><span class="o"></span>Awake<span class="a">()</span></dt><dd>Once, as soon as the object exists. Use it to set up this object.</dd></div><div data-n="onenable"><dt><span class="o"></span>OnEnable<span class="a">()</span></dt><dd>Each time the script or its object is switched on.</dd></div><div data-n="start"><dt><span class="o"></span>Start<span class="a">()</span></dt><dd>Once, before the first Update. Every other object's Awake has run by now.</dd></div><div data-n="fixedupdate"><dt><span class="o"></span>FixedUpdate<span class="a">()</span></dt><dd>50 times a second, in step with physics. Put forces here.</dd></div><div data-n="update"><dt><span class="o"></span>Update<span class="a">()</span></dt><dd>Every frame. Put input and movement here.</dd></div><div data-n="lateupdate"><dt><span class="o"></span>LateUpdate<span class="a">()</span></dt><dd>Every frame, after every Update. Good for cameras that follow something.</dd></div><div data-n="ongui"><dt><span class="o"></span>OnGUI<span class="a">()</span></dt><dd>Every frame, to draw text and buttons on the screen.</dd></div><div data-n="ondisable"><dt><span class="o"></span>OnDisable<span class="a">()</span></dt><dd>When the script or its object is switched off.</dd></div><div data-n="ondestroy"><dt><span class="o"></span>OnDestroy<span class="a">()</span></dt><dd>Before the object is removed.</dd></div><div data-n="onapplicationquit"><dt><span class="o"></span>OnApplicationQuit<span class="a">()</span></dt><dd>When the game closes.</dd></div><div data-n="oncollisionenter"><dt><span class="o"></span>OnCollisionEnter<span class="a">(other)</span></dt><dd>Two colliders started touching. <code>other</code> is the other GameObject.</dd></div><div data-n="oncollisionstay"><dt><span class="o"></span>OnCollisionStay<span class="a">(other)</span></dt><dd>Every physics step while they touch.</dd></div><div data-n="oncollisionexit"><dt><span class="o"></span>OnCollisionExit<span class="a">(other)</span></dt><dd>They stopped touching.</dd></div><div data-n="ontriggerenter"><dt><span class="o"></span>OnTriggerEnter<span class="a">(other)</span></dt><dd>Something entered a collider with Is Trigger on.</dd></div><div data-n="ontriggerstay"><dt><span class="o"></span>OnTriggerStay<span class="a">(other)</span></dt><dd>Every physics step while inside.</dd></div><div data-n="ontriggerexit"><dt><span class="o"></span>OnTriggerExit<span class="a">(other)</span></dt><dd>It left.</dd></div><div data-n="onmouseenter"><dt><span class="o"></span>OnMouseEnter<span class="a">()</span></dt><dd>The pointer moved onto this object's collider.</dd></div><div data-n="onmouseover"><dt><span class="o"></span>OnMouseOver<span class="a">()</span></dt><dd>Every frame while it is there.</dd></div><div data-n="onmouseexit"><dt><span class="o"></span>OnMouseExit<span class="a">()</span></dt><dd>It moved off.</dd></div><div data-n="onmousedown"><dt><span class="o"></span>OnMouseDown<span class="a">()</span></dt><dd>The left button was pressed on this object.</dd></div><div data-n="onmousedrag"><dt><span class="o"></span>OnMouseDrag<span class="a">()</span></dt><dd>Every frame while it is held.</dd></div><div data-n="onmouseup"><dt><span class="o"></span>OnMouseUp<span class="a">()</span></dt><dd>It was let go.</dd></div><div data-n="onmouseupasbutton"><dt><span class="o"></span>OnMouseUpAsButton<span class="a">()</span></dt><dd>It was let go over the same object, like a button click.</dd></div></dl></section><section class="api" id="global-functions"><h3>Global functions</h3><p>Available everywhere.</p><dl><div data-n="instantiate"><dt><span class="o"></span>Instantiate<span class="a">(object)</span></dt><dd>Copy an object, or make one from a prefab by its name. Add a position, or a position and a rotation, or a parent transform. Returns the new GameObject.</dd></div><div data-n="destroy"><dt><span class="o"></span>Destroy<span class="a">(object)</span></dt><dd>Remove an object or a component once the current functions are done. Add a number to wait that many seconds.</dd></div><div data-n="dontdestroyonload"><dt><span class="o"></span>DontDestroyOnLoad<span class="a">(object)</span></dt><dd>Keep an object when another scene is loaded.</dd></div><div data-n="exists"><dt><span class="o"></span>Exists<span class="a">(object)</span></dt><dd>False once the object or component has been destroyed.</dd></div><div data-n="invoke"><dt><span class="o"></span>Invoke<span class="a">(function, seconds)</span></dt><dd>Call one of this script's functions later. The name goes in quotes.</dd></div><div data-n="invokerepeating"><dt><span class="o"></span>InvokeRepeating<span class="a">(function, seconds, every)</span></dt><dd>Call it again and again.</dd></div><div data-n="cancelinvoke"><dt><span class="o"></span>CancelInvoke<span class="a">(function)</span></dt><dd>Stop those calls. Leave the name out to stop all of them.</dd></div><div data-n="isinvoking"><dt><span class="o"></span>IsInvoking<span class="a">(function)</span></dt><dd>Is a call waiting?</dd></div><div data-n="vector3"><dt><span class="o"></span>Vector3<span class="a">(x, y, z)</span></dt><dd>A position, direction or size. z may be left out.</dd></div><div data-n="vector2"><dt><span class="o"></span>Vector2<span class="a">(x, y)</span></dt><dd>The same as Vector3(x, y, 0).</dd></div><div data-n="color"><dt><span class="o"></span>Color<span class="a">(r, g, b)</span></dt><dd>A colour. Each part goes from 0 to 1.</dd></div><div data-n="rect"><dt><span class="o"></span>Rect<span class="a">(x, y, width, height)</span></dt><dd>An area of the screen, counted from the top left.</dd></div><div data-n="quaternion"><dt><span class="o"></span>Quaternion<span class="a">(x, y, z, w)</span></dt><dd>A rotation from its four parts. Quaternion.Euler is usually easier.</dd></div><div data-n="gameobject"><dt><span class="o"></span>GameObject<span class="a">(name)</span></dt><dd>Make a new, empty object.</dd></div><div data-n="print"><dt><span class="o"></span>print<span class="a">(value)</span></dt><dd>Write to the Console.</dd></div></dl></section><section class="api" id="gameobject"><h3>GameObject</h3><p>The object this script is on, or any other one. Components have these too, except the parts about being active.</p><dl><div data-n="gameobject.name"><dt><span class="o">gameObject.</span>name</dt><dd>The object's name.</dd></div><div data-n="gameobject.tag"><dt><span class="o">gameObject.</span>tag</dt><dd>A word to find it by, such as &quot;Enemy&quot;.</dd></div><div data-n="gameobject.layer"><dt><span class="o">gameObject.</span>layer</dt><dd>0 to 31. Used by rays and Physics.IgnoreLayerCollision.</dd></div><div data-n="gameobject.activeself"><dt><span class="o">gameObject.</span>activeSelf</dt><dd>Is it switched on?</dd></div><div data-n="gameobject.activeinhierarchy"><dt><span class="o">gameObject.</span>activeInHierarchy</dt><dd>Is it switched on, and every parent too?</dd></div><div data-n="gameobject.transform"><dt><span class="o">gameObject.</span>transform</dt><dd>Its Transform.</dd></div><div data-n="gameobject.rigidbody"><dt><span class="o">gameObject.</span>rigidbody</dt><dd>Its Rigidbody. The same goes for light, renderer, collider, camera, audio, controller and particles.</dd></div><div data-n="gameobject.setactive"><dt><span class="o">gameObject.</span>SetActive<span class="a">(on)</span></dt><dd>Switch it on or off.</dd></div><div data-n="gameobject.comparetag"><dt><span class="o">gameObject.</span>CompareTag<span class="a">(tag)</span></dt><dd>Does it have this tag?</dd></div><div data-n="gameobject.getcomponent"><dt><span class="o">gameObject.</span>GetComponent<span class="a">(name)</span></dt><dd>A component by name, such as &quot;Light&quot;, or a script by its file name. Gives () if there is none.</dd></div><div data-n="gameobject.getcomponentinchildren"><dt><span class="o">gameObject.</span>GetComponentInChildren<span class="a">(name)</span></dt><dd>Look in this object, then everything inside it.</dd></div><div data-n="gameobject.getcomponentinparent"><dt><span class="o">gameObject.</span>GetComponentInParent<span class="a">(name)</span></dt><dd>Look in this object, then its parents.</dd></div><div data-n="gameobject.getcomponentsinchildren"><dt><span class="o">gameObject.</span>GetComponentsInChildren<span class="a">(name)</span></dt><dd>All of them, as a list.</dd></div><div data-n="gameobject.addcomponent"><dt><span class="o">gameObject.</span>AddComponent<span class="a">(name)</span></dt><dd>Add a component or a script. Returns it.</dd></div><div data-n="gameobject.sendmessage"><dt><span class="o">gameObject.</span>SendMessage<span class="a">(function, value)</span></dt><dd>Call a function on every script of this object. The value may be left out.</dd></div><div data-n="gameobject.broadcastmessage"><dt><span class="o">gameObject.</span>BroadcastMessage<span class="a">(function, value)</span></dt><dd>The same, for everything inside it as well.</dd></div></dl></section><section class="api" id="gameobject-finding"><h3>GameObject (finding)</h3><p>Find objects and make new ones.</p><dl><div data-n="gameobject.find"><dt><span class="o">GameObject.</span>Find<span class="a">(name)</span></dt><dd>The first active object with this name. &quot;Parent/Child&quot; works. Gives () if there is none.</dd></div><div data-n="gameobject.findwithtag"><dt><span class="o">GameObject.</span>FindWithTag<span class="a">(tag)</span></dt><dd>The first active object with this tag.</dd></div><div data-n="gameobject.findgameobjectswithtag"><dt><span class="o">GameObject.</span>FindGameObjectsWithTag<span class="a">(tag)</span></dt><dd>All of them, as a list.</dd></div><div data-n="gameobject.findobjectsoftype"><dt><span class="o">GameObject.</span>FindObjectsOfType<span class="a">(component)</span></dt><dd>Every active component of this kind, as a list. Scripts too.</dd></div><div data-n="gameobject.createprimitive"><dt><span class="o">GameObject.</span>CreatePrimitive<span class="a">(shape)</span></dt><dd>&quot;Cube&quot;, &quot;Sphere&quot;, &quot;Capsule&quot;, &quot;Cylinder&quot;, &quot;Plane&quot; or &quot;Quad&quot;, with a collider.</dd></div></dl></section><section class="api" id="other-scripts"><h3>Other scripts</h3><p>What GetComponent(&quot;MyScript&quot;) gives you.</p><dl><div data-n="call"><dt><span class="o"></span>Call<span class="a">(function, value)</span></dt><dd>Call one of its functions and get the answer. Up to two values.</dd></div><div data-n="enabled"><dt><span class="o"></span>enabled</dt><dd>Is the script switched on?</dd></div></dl></section><section class="api" id="transform"><h3>Transform</h3><p>Where an object is, how it is turned and how big it is.</p><dl><div data-n="transform.position"><dt><span class="o">transform.</span>position</dt><dd>Position in the world.</dd></div><div data-n="transform.localposition"><dt><span class="o">transform.</span>localPosition</dt><dd>Position inside the parent.</dd></div><div data-n="transform.rotation"><dt><span class="o">transform.</span>rotation</dt><dd>Rotation in the world, as a Quaternion.</dd></div><div data-n="transform.localrotation"><dt><span class="o">transform.</span>localRotation</dt><dd>Rotation inside the parent.</dd></div><div data-n="transform.eulerangles"><dt><span class="o">transform.</span>eulerAngles</dt><dd>Rotation in the world, in degrees.</dd></div><div data-n="transform.localeulerangles"><dt><span class="o">transform.</span>localEulerAngles</dt><dd>Rotation inside the parent, in degrees.</dd></div><div data-n="transform.localscale"><dt><span class="o">transform.</span>localScale</dt><dd>Size inside the parent.</dd></div><div data-n="transform.lossyscale"><dt><span class="o">transform.</span>lossyScale</dt><dd>Size in the world. Can't be set.</dd></div><div data-n="transform.forward"><dt><span class="o">transform.</span>forward</dt><dd>The direction it faces (blue arrow). Can be set.</dd></div><div data-n="transform.right"><dt><span class="o">transform.</span>right</dt><dd>The direction to its right.</dd></div><div data-n="transform.up"><dt><span class="o">transform.</span>up</dt><dd>The direction above it.</dd></div><div data-n="transform.parent"><dt><span class="o">transform.</span>parent</dt><dd>The parent's transform, or (). Can be set.</dd></div><div data-n="transform.root"><dt><span class="o">transform.</span>root</dt><dd>The topmost parent.</dd></div><div data-n="transform.childcount"><dt><span class="o">transform.</span>childCount</dt><dd>How many objects are directly inside it.</dd></div><div data-n="transform.gameobject"><dt><span class="o">transform.</span>gameObject</dt><dd>The object it belongs to.</dd></div><div data-n="transform.translate"><dt><span class="o">transform.</span>Translate<span class="a">(v)</span></dt><dd>Move along its own axes. Add Space.World for the world's axes. Also takes x, y, z.</dd></div><div data-n="transform.rotate"><dt><span class="o">transform.</span>Rotate<span class="a">(v)</span></dt><dd>Turn by degrees. Add Space.World for the world's axes. Also takes x, y, z, or an axis and an angle.</dd></div><div data-n="transform.rotatearound"><dt><span class="o">transform.</span>RotateAround<span class="a">(point, axis, degrees)</span></dt><dd>Swing around a point.</dd></div><div data-n="transform.lookat"><dt><span class="o">transform.</span>LookAt<span class="a">(target)</span></dt><dd>Face a position or a transform.</dd></div><div data-n="transform.setparent"><dt><span class="o">transform.</span>SetParent<span class="a">(parent, keepWorld)</span></dt><dd>Put it inside another object. keepWorld is true unless you say false.</dd></div><div data-n="transform.setpositionandrotation"><dt><span class="o">transform.</span>SetPositionAndRotation<span class="a">(position, rotation)</span></dt><dd>Set both.</dd></div><div data-n="transform.getchild"><dt><span class="o">transform.</span>GetChild<span class="a">(index)</span></dt><dd>The child with this number, from 0.</dd></div><div data-n="transform.find"><dt><span class="o">transform.</span>Find<span class="a">(name)</span></dt><dd>A child by name, or &quot;Arm/Hand&quot;. Gives () if there is none.</dd></div><div data-n="transform.ischildof"><dt><span class="o">transform.</span>IsChildOf<span class="a">(transform)</span></dt><dd>Is it inside that one?</dd></div><div data-n="transform.detachchildren"><dt><span class="o">transform.</span>DetachChildren<span class="a">()</span></dt><dd>Let go of everything inside it.</dd></div><div data-n="transform.getsiblingindex"><dt><span class="o">transform.</span>GetSiblingIndex<span class="a">()</span></dt><dd>Its place in the list.</dd></div><div data-n="transform.setsiblingindex"><dt><span class="o">transform.</span>SetSiblingIndex<span class="a">(index)</span></dt><dd>Change its place in the list.</dd></div><div data-n="transform.transformpoint"><dt><span class="o">transform.</span>TransformPoint<span class="a">(v)</span></dt><dd>From its own space to the world.</dd></div><div data-n="transform.inversetransformpoint"><dt><span class="o">transform.</span>InverseTransformPoint<span class="a">(v)</span></dt><dd>From the world to its own space.</dd></div><div data-n="transform.transformdirection"><dt><span class="o">transform.</span>TransformDirection<span class="a">(v)</span></dt><dd>The same for directions. Size is ignored.</dd></div><div data-n="transform.inversetransformdirection"><dt><span class="o">transform.</span>InverseTransformDirection<span class="a">(v)</span></dt><dd>And back.</dd></div><div data-n="transform.transformvector"><dt><span class="o">transform.</span>TransformVector<span class="a">(v)</span></dt><dd>The same for directions, with size.</dd></div><div data-n="transform.inversetransformvector"><dt><span class="o">transform.</span>InverseTransformVector<span class="a">(v)</span></dt><dd>And back.</dd></div></dl></section><section class="api" id="rigidbody"><h3>Rigidbody</h3><p>Lets physics move an object.</p><dl><div data-n="rigidbody.velocity"><dt><span class="o">rigidbody.</span>velocity</dt><dd>Speed and direction. linearVelocity is the same.</dd></div><div data-n="rigidbody.angularvelocity"><dt><span class="o">rigidbody.</span>angularVelocity</dt><dd>Spin, in radians per second.</dd></div><div data-n="rigidbody.mass"><dt><span class="o">rigidbody.</span>mass</dt><dd>Weight in kilograms.</dd></div><div data-n="rigidbody.drag"><dt><span class="o">rigidbody.</span>drag</dt><dd>Slows movement. linearDamping is the same.</dd></div><div data-n="rigidbody.angulardrag"><dt><span class="o">rigidbody.</span>angularDrag</dt><dd>Slows spin. angularDamping is the same.</dd></div><div data-n="rigidbody.usegravity"><dt><span class="o">rigidbody.</span>useGravity</dt><dd>Does it fall?</dd></div><div data-n="rigidbody.iskinematic"><dt><span class="o">rigidbody.</span>isKinematic</dt><dd>True means only scripts move it.</dd></div><div data-n="rigidbody.freezerotation"><dt><span class="o">rigidbody.</span>freezeRotation</dt><dd>Stop physics turning it.</dd></div><div data-n="rigidbody.freezeposition"><dt><span class="o">rigidbody.</span>freezePosition</dt><dd>Axes it may not move along, such as Vector3(1, 0, 0).</dd></div><div data-n="rigidbody.position"><dt><span class="o">rigidbody.</span>position</dt><dd>The same as transform.position.</dd></div><div data-n="rigidbody.rotation"><dt><span class="o">rigidbody.</span>rotation</dt><dd>The same as transform.rotation.</dd></div><div data-n="rigidbody.addforce"><dt><span class="o">rigidbody.</span>AddForce<span class="a">(force, mode)</span></dt><dd>Push. The mode is ForceMode.Force, Impulse, Acceleration or VelocityChange.</dd></div><div data-n="rigidbody.addimpulse"><dt><span class="o">rigidbody.</span>AddImpulse<span class="a">(force)</span></dt><dd>One sudden push.</dd></div><div data-n="rigidbody.addrelativeforce"><dt><span class="o">rigidbody.</span>AddRelativeForce<span class="a">(force, mode)</span></dt><dd>Push along its own axes.</dd></div><div data-n="rigidbody.addtorque"><dt><span class="o">rigidbody.</span>AddTorque<span class="a">(torque, mode)</span></dt><dd>Twist.</dd></div><div data-n="rigidbody.addrelativetorque"><dt><span class="o">rigidbody.</span>AddRelativeTorque<span class="a">(torque, mode)</span></dt><dd>Twist around its own axes.</dd></div><div data-n="rigidbody.addforceatposition"><dt><span class="o">rigidbody.</span>AddForceAtPosition<span class="a">(force, point, mode)</span></dt><dd>Push at a point, which also spins it.</dd></div><div data-n="rigidbody.addexplosionforce"><dt><span class="o">rigidbody.</span>AddExplosionForce<span class="a">(force, center, radius)</span></dt><dd>Push away from a point. Add a number to lift it as well.</dd></div><div data-n="rigidbody.moveposition"><dt><span class="o">rigidbody.</span>MovePosition<span class="a">(position)</span></dt><dd>Move there at the next physics step.</dd></div><div data-n="rigidbody.moverotation"><dt><span class="o">rigidbody.</span>MoveRotation<span class="a">(rotation)</span></dt><dd>Turn there.</dd></div><div data-n="rigidbody.getpointvelocity"><dt><span class="o">rigidbody.</span>GetPointVelocity<span class="a">(point)</span></dt><dd>How fast a point on it moves.</dd></div></dl></section><section class="api" id="collider"><h3>Collider</h3><p>The shape that touches things.</p><dl><div data-n="collider.enabled"><dt><span class="o">collider.</span>enabled</dt><dd>Is it switched on?</dd></div><div data-n="collider.istrigger"><dt><span class="o">collider.</span>isTrigger</dt><dd>True lets things pass through and calls OnTriggerEnter.</dd></div><div data-n="collider.center"><dt><span class="o">collider.</span>center</dt><dd>Offset from the object.</dd></div><div data-n="collider.size"><dt><span class="o">collider.</span>size</dt><dd>Size of a box.</dd></div><div data-n="collider.radius"><dt><span class="o">collider.</span>radius</dt><dd>Radius of a sphere or capsule.</dd></div><div data-n="collider.bounciness"><dt><span class="o">collider.</span>bounciness</dt><dd>0 to 1.</dd></div><div data-n="collider.friction"><dt><span class="o">collider.</span>friction</dt><dd>0 is ice.</dd></div><div data-n="collider.bounds"><dt><span class="o">collider.</span>bounds</dt><dd>The box around it: center, size, min and max.</dd></div></dl></section><section class="api" id="charactercontroller"><h3>CharacterController</h3><p>Walks without being pushed by physics. Add it instead of a Rigidbody.</p><dl><div data-n="controller.move"><dt><span class="o">controller.</span>Move<span class="a">(motion)</span></dt><dd>Walk this far, sliding along walls and climbing steps. Returns true on the ground.</dd></div><div data-n="controller.simplemove"><dt><span class="o">controller.</span>SimpleMove<span class="a">(speed)</span></dt><dd>Walk at this speed, with gravity added.</dd></div><div data-n="controller.isgrounded"><dt><span class="o">controller.</span>isGrounded</dt><dd>Was it on the ground after the last Move?</dd></div><div data-n="controller.velocity"><dt><span class="o">controller.</span>velocity</dt><dd>How fast it really moved.</dd></div><div data-n="controller.height"><dt><span class="o">controller.</span>height</dt><dd>Height of the capsule.</dd></div><div data-n="controller.radius"><dt><span class="o">controller.</span>radius</dt><dd>Its radius.</dd></div><div data-n="controller.center"><dt><span class="o">controller.</span>center</dt><dd>Its offset from the object.</dd></div><div data-n="controller.slopelimit"><dt><span class="o">controller.</span>slopeLimit</dt><dd>The steepest slope it can climb, in degrees.</dd></div><div data-n="controller.stepoffset"><dt><span class="o">controller.</span>stepOffset</dt><dd>The highest step it can climb.</dd></div></dl></section><section class="api" id="physics"><h3>Physics</h3><p>Ask about the world. Masks are bits: 1 &lt;&lt; 3 means layer 3.</p><dl><div data-n="physics.gravity"><dt><span class="o">Physics.</span>gravity</dt><dd>The pull on everything. Vector3(0, -9.81, 0) to begin with.</dd></div><div data-n="physics.raycast"><dt><span class="o">Physics.</span>Raycast<span class="a">(origin, direction, distance, mask)</span></dt><dd>The first thing a ray hits, or (). The result has point, normal, distance, gameObject, transform, collider and rigidbody. Distance and mask may be left out. Also takes a ray from a camera.</dd></div><div data-n="physics.raycastall"><dt><span class="o">Physics.</span>RaycastAll<span class="a">(origin, direction, distance)</span></dt><dd>Everything it hits, nearest first.</dd></div><div data-n="physics.linecast"><dt><span class="o">Physics.</span>Linecast<span class="a">(a, b)</span></dt><dd>The first thing between two points, or ().</dd></div><div data-n="physics.spherecast"><dt><span class="o">Physics.</span>SphereCast<span class="a">(origin, radius, direction, distance)</span></dt><dd>Like Raycast, with a thick ray.</dd></div><div data-n="physics.overlapsphere"><dt><span class="o">Physics.</span>OverlapSphere<span class="a">(center, radius, mask)</span></dt><dd>Every object touching a sphere, as a list.</dd></div><div data-n="physics.overlapbox"><dt><span class="o">Physics.</span>OverlapBox<span class="a">(center, halfSize, rotation)</span></dt><dd>Every object touching a box.</dd></div><div data-n="physics.checksphere"><dt><span class="o">Physics.</span>CheckSphere<span class="a">(center, radius, mask)</span></dt><dd>Is anything there?</dd></div><div data-n="physics.checkbox"><dt><span class="o">Physics.</span>CheckBox<span class="a">(center, halfSize)</span></dt><dd>Is anything there?</dd></div><div data-n="physics.ignorelayercollision"><dt><span class="o">Physics.</span>IgnoreLayerCollision<span class="a">(a, b, on)</span></dt><dd>Let two layers pass through each other. <code>on</code> may be left out.</dd></div></dl></section><section class="api" id="input"><h3>Input</h3><p>Keyboard and mouse. Names such as &quot;space&quot; and KeyCode.Space both work.</p><dl><div data-n="input.getkey"><dt><span class="o">Input.</span>GetKey<span class="a">(key)</span></dt><dd>Is it held?</dd></div><div data-n="input.getkeydown"><dt><span class="o">Input.</span>GetKeyDown<span class="a">(key)</span></dt><dd>Was it pressed this frame?</dd></div><div data-n="input.getkeyup"><dt><span class="o">Input.</span>GetKeyUp<span class="a">(key)</span></dt><dd>Was it let go this frame?</dd></div><div data-n="input.getbutton"><dt><span class="o">Input.</span>GetButton<span class="a">(name)</span></dt><dd>&quot;Jump&quot;, &quot;Fire1&quot;, &quot;Fire2&quot;, &quot;Fire3&quot;, &quot;Submit&quot; or &quot;Cancel&quot;. Is it held?</dd></div><div data-n="input.getbuttondown"><dt><span class="o">Input.</span>GetButtonDown<span class="a">(name)</span></dt><dd>Was it pressed this frame?</dd></div><div data-n="input.getbuttonup"><dt><span class="o">Input.</span>GetButtonUp<span class="a">(name)</span></dt><dd>Was it let go this frame?</dd></div><div data-n="input.getaxis"><dt><span class="o">Input.</span>GetAxis<span class="a">(name)</span></dt><dd>&quot;Horizontal&quot; or &quot;Vertical&quot; from -1 to 1, smoothed. Also &quot;Mouse X&quot;, &quot;Mouse Y&quot; and &quot;Mouse ScrollWheel&quot;.</dd></div><div data-n="input.getaxisraw"><dt><span class="o">Input.</span>GetAxisRaw<span class="a">(name)</span></dt><dd>The same without smoothing.</dd></div><div data-n="input.getmousebutton"><dt><span class="o">Input.</span>GetMouseButton<span class="a">(number)</span></dt><dd>0 is left, 1 is right, 2 is middle. Is it held?</dd></div><div data-n="input.getmousebuttondown"><dt><span class="o">Input.</span>GetMouseButtonDown<span class="a">(number)</span></dt><dd>Was it pressed this frame?</dd></div><div data-n="input.getmousebuttonup"><dt><span class="o">Input.</span>GetMouseButtonUp<span class="a">(number)</span></dt><dd>Was it let go this frame?</dd></div><div data-n="input.mouseposition"><dt><span class="o">Input.</span>mousePosition</dt><dd>In pixels from the bottom left.</dd></div><div data-n="input.mousepositiondelta"><dt><span class="o">Input.</span>mousePositionDelta</dt><dd>How far it moved this frame.</dd></div><div data-n="input.mousescrolldelta"><dt><span class="o">Input.</span>mouseScrollDelta</dt><dd>How far the wheel turned, in y.</dd></div><div data-n="input.anykey"><dt><span class="o">Input.</span>anyKey</dt><dd>Is any key or button held?</dd></div><div data-n="input.anykeydown"><dt><span class="o">Input.</span>anyKeyDown</dt><dd>Was any pressed this frame?</dd></div><div data-n="input.inputstring"><dt><span class="o">Input.</span>inputString</dt><dd>What was typed this frame.</dd></div></dl></section><section class="api" id="screen"><h3>Screen</h3><p>The game's picture.</p><dl><div data-n="screen.width"><dt><span class="o">Screen.</span>width</dt><dd>Its width.</dd></div><div data-n="screen.height"><dt><span class="o">Screen.</span>height</dt><dd>Its height.</dd></div><div data-n="screen.fullscreen"><dt><span class="o">Screen.</span>fullScreen</dt><dd>Set to true or false. Built games only. F11 does the same.</dd></div></dl></section><section class="api" id="cursor"><h3>Cursor</h3><p>The mouse pointer. Escape frees it in the editor.</p><dl><div data-n="cursor.lockstate"><dt><span class="o">Cursor.</span>lockState</dt><dd>CursorLockMode.Locked holds it still, for first-person games. CursorLockMode.None lets go.</dd></div><div data-n="cursor.visible"><dt><span class="o">Cursor.</span>visible</dt><dd>Show or hide it.</dd></div></dl></section><section class="api" id="gui"><h3>GUI</h3><p>Text and buttons. Only works inside OnGUI. Set the style properties before drawing.</p><dl><div data-n="gui.label"><dt><span class="o">GUI.</span>Label<span class="a">(rect, text)</span></dt><dd>Write text.</dd></div><div data-n="gui.box"><dt><span class="o">GUI.</span>Box<span class="a">(rect, text)</span></dt><dd>A filled box with a title.</dd></div><div data-n="gui.button"><dt><span class="o">GUI.</span>Button<span class="a">(rect, text)</span></dt><dd>A button. Returns true when clicked.</dd></div><div data-n="gui.toggle"><dt><span class="o">GUI.</span>Toggle<span class="a">(rect, on, text)</span></dt><dd>A tick box. Returns whether it is on.</dd></div><div data-n="gui.horizontalslider"><dt><span class="o">GUI.</span>HorizontalSlider<span class="a">(rect, value, low, high)</span></dt><dd>A slider. Returns the new value.</dd></div><div data-n="gui.textfield"><dt><span class="o">GUI.</span>TextField<span class="a">(rect, text)</span></dt><dd>A box to type in. Returns the new text.</dd></div><div data-n="gui.drawtexture"><dt><span class="o">GUI.</span>DrawTexture<span class="a">(rect, name)</span></dt><dd>A picture from assets/Textures.</dd></div><div data-n="gui.drawrect"><dt><span class="o">GUI.</span>DrawRect<span class="a">(rect, color, alpha)</span></dt><dd>A plain rectangle.</dd></div><div data-n="gui.color"><dt><span class="o">GUI.</span>color</dt><dd>Colour of text and edges.</dd></div><div data-n="gui.backgroundcolor"><dt><span class="o">GUI.</span>backgroundColor</dt><dd>Colour of boxes and buttons.</dd></div><div data-n="gui.backgroundalpha"><dt><span class="o">GUI.</span>backgroundAlpha</dt><dd>How solid they are, 0 to 1.</dd></div><div data-n="gui.fontsize"><dt><span class="o">GUI.</span>fontSize</dt><dd>Size of text. 16 to begin with.</dd></div><div data-n="gui.alignment"><dt><span class="o">GUI.</span>alignment</dt><dd>&quot;Left&quot;, &quot;Center&quot; or &quot;Right&quot;.</dd></div></dl></section><section class="api" id="camera"><h3>Camera</h3><p>What the game looks through. The camera with the highest depth is shown.</p><dl><div data-n="camera.fieldofview"><dt><span class="o">camera.</span>fieldOfView</dt><dd>How wide it sees, in degrees.</dd></div><div data-n="camera.orthographic"><dt><span class="o">camera.</span>orthographic</dt><dd>True removes perspective.</dd></div><div data-n="camera.orthographicsize"><dt><span class="o">camera.</span>orthographicSize</dt><dd>Half the height it sees when orthographic.</dd></div><div data-n="camera.nearclipplane"><dt><span class="o">camera.</span>nearClipPlane</dt><dd>Nearer things are not drawn.</dd></div><div data-n="camera.farclipplane"><dt><span class="o">camera.</span>farClipPlane</dt><dd>Farther things are not drawn.</dd></div><div data-n="camera.backgroundcolor"><dt><span class="o">camera.</span>backgroundColor</dt><dd>Used when skybox is false.</dd></div><div data-n="camera.skybox"><dt><span class="o">camera.</span>skybox</dt><dd>Draw the sky?</dd></div><div data-n="camera.depth"><dt><span class="o">camera.</span>depth</dt><dd>The highest wins.</dd></div><div data-n="camera.aspect"><dt><span class="o">camera.</span>aspect</dt><dd>Width divided by height.</dd></div><div data-n="camera.screenpointtoray"><dt><span class="o">camera.</span>ScreenPointToRay<span class="a">(point)</span></dt><dd>A ray to give to Physics.Raycast.</dd></div><div data-n="camera.viewportpointtoray"><dt><span class="o">camera.</span>ViewportPointToRay<span class="a">(point)</span></dt><dd>The same, with 0 to 1 across the screen.</dd></div><div data-n="camera.worldtoscreenpoint"><dt><span class="o">camera.</span>WorldToScreenPoint<span class="a">(position)</span></dt><dd>Where it appears, in pixels. z is the distance in front.</dd></div><div data-n="camera.worldtoviewportpoint"><dt><span class="o">camera.</span>WorldToViewportPoint<span class="a">(position)</span></dt><dd>The same from 0 to 1.</dd></div><div data-n="camera.screentoworldpoint"><dt><span class="o">camera.</span>ScreenToWorldPoint<span class="a">(point)</span></dt><dd>Back again. Set z to the distance in front.</dd></div><div data-n="camera.viewporttoworldpoint"><dt><span class="o">camera.</span>ViewportToWorldPoint<span class="a">(point)</span></dt><dd>The same from 0 to 1.</dd></div></dl></section><section class="api" id="camera-main"><h3>Camera (main)</h3><p>Reach the camera from any script.</p><dl><div data-n="camera.main"><dt><span class="o">Camera.</span>main</dt><dd>The camera that is shown now, or ().</dd></div></dl></section><section class="api" id="renderer"><h3>Renderer</h3><p>How an object looks.</p><dl><div data-n="renderer.color"><dt><span class="o">renderer.</span>color</dt><dd>Its colour.</dd></div><div data-n="renderer.alpha"><dt><span class="o">renderer.</span>alpha</dt><dd>1 is solid, 0 can't be seen.</dd></div><div data-n="renderer.emission"><dt><span class="o">renderer.</span>emission</dt><dd>Light it gives off.</dd></div><div data-n="renderer.metallic"><dt><span class="o">renderer.</span>metallic</dt><dd>0 to 1.</dd></div><div data-n="renderer.smoothness"><dt><span class="o">renderer.</span>smoothness</dt><dd>0 to 1.</dd></div><div data-n="renderer.texture"><dt><span class="o">renderer.</span>texture</dt><dd>A picture in assets/Textures. &quot;&quot; for none.</dd></div><div data-n="renderer.tiling"><dt><span class="o">renderer.</span>tiling</dt><dd>How often the picture repeats.</dd></div><div data-n="renderer.mesh"><dt><span class="o">renderer.</span>mesh</dt><dd>A primitive's name, or a model in assets/Models.</dd></div><div data-n="renderer.castshadows"><dt><span class="o">renderer.</span>castShadows</dt><dd>Does it cast a shadow?</dd></div><div data-n="renderer.enabled"><dt><span class="o">renderer.</span>enabled</dt><dd>Is it drawn?</dd></div></dl></section><section class="api" id="light"><h3>Light</h3><p>Lights up the scene.</p><dl><div data-n="light.intensity"><dt><span class="o">light.</span>intensity</dt><dd>How bright.</dd></div><div data-n="light.range"><dt><span class="o">light.</span>range</dt><dd>How far it reaches.</dd></div><div data-n="light.spotangle"><dt><span class="o">light.</span>spotAngle</dt><dd>How wide a spot light is.</dd></div><div data-n="light.color"><dt><span class="o">light.</span>color</dt><dd>Its colour.</dd></div><div data-n="light.type"><dt><span class="o">light.</span>type</dt><dd>&quot;Directional&quot;, &quot;Point&quot; or &quot;Spot&quot;.</dd></div><div data-n="light.shadows"><dt><span class="o">light.</span>shadows</dt><dd>Does it make shadows? Only the first directional light can.</dd></div><div data-n="light.enabled"><dt><span class="o">light.</span>enabled</dt><dd>Is it on?</dd></div></dl></section><section class="api" id="particlesystem"><h3>ParticleSystem</h3><p>Many small glowing dots: fire, smoke, sparks.</p><dl><div data-n="particles.play"><dt><span class="o">particles.</span>Play<span class="a">()</span></dt><dd>Start again.</dd></div><div data-n="particles.stop"><dt><span class="o">particles.</span>Stop<span class="a">()</span></dt><dd>Make no more. Those in the air fade out.</dd></div><div data-n="particles.clear"><dt><span class="o">particles.</span>Clear<span class="a">()</span></dt><dd>Remove them all.</dd></div><div data-n="particles.emit"><dt><span class="o">particles.</span>Emit<span class="a">(count)</span></dt><dd>Make this many now.</dd></div><div data-n="particles.isplaying"><dt><span class="o">particles.</span>isPlaying</dt><dd>Is it making more?</dd></div><div data-n="particles.particlecount"><dt><span class="o">particles.</span>particleCount</dt><dd>How many there are.</dd></div><div data-n="particles.islooping"><dt><span class="o">particles.</span>isLooping</dt><dd>Does it go on for ever?</dd></div><div data-n="particles.duration"><dt><span class="o">particles.</span>duration</dt><dd>Seconds it lasts when not looping.</dd></div><div data-n="particles.rate"><dt><span class="o">particles.</span>rate</dt><dd>How many per second.</dd></div><div data-n="particles.lifetime"><dt><span class="o">particles.</span>lifetime</dt><dd>Seconds each one lasts.</dd></div><div data-n="particles.speed"><dt><span class="o">particles.</span>speed</dt><dd>How fast they start.</dd></div><div data-n="particles.spread"><dt><span class="o">particles.</span>spread</dt><dd>Width of the cone in degrees. 180 is every way.</dd></div><div data-n="particles.gravity"><dt><span class="o">particles.</span>gravity</dt><dd>1 falls like everything else. Below 0 rises.</dd></div><div data-n="particles.size"><dt><span class="o">particles.</span>size</dt><dd>Size at the start.</dd></div><div data-n="particles.endsize"><dt><span class="o">particles.</span>endSize</dt><dd>Size at the end.</dd></div><div data-n="particles.color"><dt><span class="o">particles.</span>color</dt><dd>Colour at the start.</dd></div><div data-n="particles.endcolor"><dt><span class="o">particles.</span>endColor</dt><dd>Colour at the end.</dd></div></dl></section><section class="api" id="rendersettings"><h3>RenderSettings</h3><p>Sky, fog and ambient light.</p><dl><div data-n="rendersettings.skycolor"><dt><span class="o">RenderSettings.</span>skyColor</dt><dd>Colour above.</dd></div><div data-n="rendersettings.horizoncolor"><dt><span class="o">RenderSettings.</span>horizonColor</dt><dd>Colour in the distance.</dd></div><div data-n="rendersettings.groundcolor"><dt><span class="o">RenderSettings.</span>groundColor</dt><dd>Colour below.</dd></div><div data-n="rendersettings.ambientintensity"><dt><span class="o">RenderSettings.</span>ambientIntensity</dt><dd>Light that comes from everywhere.</dd></div><div data-n="rendersettings.fog"><dt><span class="o">RenderSettings.</span>fog</dt><dd>Is there fog?</dd></div><div data-n="rendersettings.fogcolor"><dt><span class="o">RenderSettings.</span>fogColor</dt><dd>Its colour.</dd></div><div data-n="rendersettings.fogdensity"><dt><span class="o">RenderSettings.</span>fogDensity</dt><dd>How thick it is. 0.02 is light.</dd></div></dl></section><section class="api" id="audiosource"><h3>AudioSource</h3><p>Plays sounds from assets/Audio: .wav, .ogg or .mp3.</p><dl><div data-n="audio.clip"><dt><span class="o">audio.</span>clip</dt><dd>The sound's name.</dd></div><div data-n="audio.volume"><dt><span class="o">audio.</span>volume</dt><dd>0 to 1.</dd></div><div data-n="audio.pitch"><dt><span class="o">audio.</span>pitch</dt><dd>Speed. 1 is normal.</dd></div><div data-n="audio.mute"><dt><span class="o">audio.</span>mute</dt><dd>Silence it.</dd></div><div data-n="audio.islooping"><dt><span class="o">audio.</span>isLooping</dt><dd>Play it over and over?</dd></div><div data-n="audio.playonawake"><dt><span class="o">audio.</span>playOnAwake</dt><dd>Start by itself?</dd></div><div data-n="audio.isplaying"><dt><span class="o">audio.</span>isPlaying</dt><dd>Is it playing now?</dd></div><div data-n="audio.spatialblend"><dt><span class="o">audio.</span>spatialBlend</dt><dd>0 is the same everywhere. 1 gets quieter with distance.</dd></div><div data-n="audio.mindistance"><dt><span class="o">audio.</span>minDistance</dt><dd>Full volume inside this distance.</dd></div><div data-n="audio.maxdistance"><dt><span class="o">audio.</span>maxDistance</dt><dd>Silent outside this distance.</dd></div><div data-n="audio.play"><dt><span class="o">audio.</span>Play<span class="a">()</span></dt><dd>Start from the beginning.</dd></div><div data-n="audio.stop"><dt><span class="o">audio.</span>Stop<span class="a">()</span></dt><dd>Stop.</dd></div><div data-n="audio.pause"><dt><span class="o">audio.</span>Pause<span class="a">()</span></dt><dd>Hold it there.</dd></div><div data-n="audio.unpause"><dt><span class="o">audio.</span>UnPause<span class="a">()</span></dt><dd>Carry on.</dd></div><div data-n="audio.playoneshot"><dt><span class="o">audio.</span>PlayOneShot<span class="a">(name, volume)</span></dt><dd>Play a sound over the top. The volume may be left out.</dd></div></dl></section><section class="api" id="audiosource-anywhere"><h3>AudioSource (anywhere)</h3><p>No object needed.</p><dl><div data-n="audiosource.playclipatpoint"><dt><span class="o">AudioSource.</span>PlayClipAtPoint<span class="a">(name, position, volume)</span></dt><dd>Play a sound at a place in the world.</dd></div></dl></section><section class="api" id="scenemanager"><h3>SceneManager</h3><p>Move between scenes.</p><dl><div data-n="scenemanager.loadscene"><dt><span class="o">SceneManager.</span>LoadScene<span class="a">(scene)</span></dt><dd>By name, or by its number in Build Settings. Happens at the end of the frame.</dd></div><div data-n="scenemanager.reloadscene"><dt><span class="o">SceneManager.</span>ReloadScene<span class="a">()</span></dt><dd>Start this scene again.</dd></div><div data-n="scenemanager.getactivescene"><dt><span class="o">SceneManager.</span>GetActiveScene<span class="a">()</span></dt><dd>The scene's name and buildIndex.</dd></div><div data-n="scenemanager.scenecountinbuildsettings"><dt><span class="o">SceneManager.</span>sceneCountInBuildSettings</dt><dd>How many scenes the game has.</dd></div></dl></section><section class="api" id="application"><h3>Application</h3><p>The game itself.</p><dl><div data-n="application.quit"><dt><span class="o">Application.</span>Quit<span class="a">()</span></dt><dd>Close the game. In the editor, stop playing.</dd></div><div data-n="application.openurl"><dt><span class="o">Application.</span>OpenURL<span class="a">(address)</span></dt><dd>Open a web page in the browser.</dd></div><div data-n="application.iseditor"><dt><span class="o">Application.</span>isEditor</dt><dd>Is it running inside Forge3D?</dd></div><div data-n="application.isplaying"><dt><span class="o">Application.</span>isPlaying</dt><dd>Always true in scripts.</dd></div><div data-n="application.platform"><dt><span class="o">Application.</span>platform</dt><dd>&quot;LinuxPlayer&quot;, &quot;WindowsPlayer&quot;, &quot;LinuxEditor&quot; or &quot;WindowsEditor&quot;.</dd></div><div data-n="application.productname"><dt><span class="o">Application.</span>productName</dt><dd>The game's name.</dd></div><div data-n="application.companyname"><dt><span class="o">Application.</span>companyName</dt><dd>From Build Settings.</dd></div><div data-n="application.version"><dt><span class="o">Application.</span>version</dt><dd>From Build Settings.</dd></div><div data-n="application.persistentdatapath"><dt><span class="o">Application.</span>persistentDataPath</dt><dd>The folder for saved files.</dd></div></dl></section><section class="api" id="playerprefs"><h3>PlayerPrefs</h3><p>Small values that are still there next time. Saved when the game closes.</p><dl><div data-n="playerprefs.setint"><dt><span class="o">PlayerPrefs.</span>SetInt<span class="a">(key, value)</span></dt><dd>Remember a whole number.</dd></div><div data-n="playerprefs.setfloat"><dt><span class="o">PlayerPrefs.</span>SetFloat<span class="a">(key, value)</span></dt><dd>Remember a number.</dd></div><div data-n="playerprefs.setstring"><dt><span class="o">PlayerPrefs.</span>SetString<span class="a">(key, value)</span></dt><dd>Remember text.</dd></div><div data-n="playerprefs.getint"><dt><span class="o">PlayerPrefs.</span>GetInt<span class="a">(key, otherwise)</span></dt><dd>Read it back. <code>otherwise</code> is used if it isn't there, and may be left out.</dd></div><div data-n="playerprefs.getfloat"><dt><span class="o">PlayerPrefs.</span>GetFloat<span class="a">(key, otherwise)</span></dt><dd>Read it back.</dd></div><div data-n="playerprefs.getstring"><dt><span class="o">PlayerPrefs.</span>GetString<span class="a">(key, otherwise)</span></dt><dd>Read it back.</dd></div><div data-n="playerprefs.haskey"><dt><span class="o">PlayerPrefs.</span>HasKey<span class="a">(key)</span></dt><dd>Is it there?</dd></div><div data-n="playerprefs.deletekey"><dt><span class="o">PlayerPrefs.</span>DeleteKey<span class="a">(key)</span></dt><dd>Forget one.</dd></div><div data-n="playerprefs.deleteall"><dt><span class="o">PlayerPrefs.</span>DeleteAll<span class="a">()</span></dt><dd>Forget everything.</dd></div><div data-n="playerprefs.save"><dt><span class="o">PlayerPrefs.</span>Save<span class="a">()</span></dt><dd>Save now.</dd></div></dl></section><section class="api" id="time"><h3>Time</h3><p>Clocks, in seconds.</p><dl><div data-n="time.deltatime"><dt><span class="o">Time.</span>deltaTime</dt><dd>Since the last frame. Multiply movement by it.</dd></div><div data-n="time.time"><dt><span class="o">Time.</span>time</dt><dd>Since the game began.</dd></div><div data-n="time.timescale"><dt><span class="o">Time.</span>timeScale</dt><dd>1 is normal, 0.5 is slow motion, 0 stops the game. Can be set.</dd></div><div data-n="time.unscaleddeltatime"><dt><span class="o">Time.</span>unscaledDeltaTime</dt><dd>Like deltaTime, but ignores timeScale.</dd></div><div data-n="time.unscaledtime"><dt><span class="o">Time.</span>unscaledTime</dt><dd>Like time, but ignores timeScale.</dd></div><div data-n="time.realtimesincestartup"><dt><span class="o">Time.</span>realtimeSinceStartup</dt><dd>The same as unscaledTime.</dd></div><div data-n="time.timesincelevelload"><dt><span class="o">Time.</span>timeSinceLevelLoad</dt><dd>Since this scene began.</dd></div><div data-n="time.fixeddeltatime"><dt><span class="o">Time.</span>fixedDeltaTime</dt><dd>Between physics steps: 0.02.</dd></div><div data-n="time.framecount"><dt><span class="o">Time.</span>frameCount</dt><dd>How many frames so far.</dd></div></dl></section><section class="api" id="debug"><h3>Debug</h3><p>Find out what is going on. In editor only, except the Log functions.</p><dl><div data-n="debug.log"><dt><span class="o">Debug.</span>Log<span class="a">(value)</span></dt><dd>Write to the Console.</dd></div><div data-n="debug.logwarning"><dt><span class="o">Debug.</span>LogWarning<span class="a">(value)</span></dt><dd>In yellow.</dd></div><div data-n="debug.logerror"><dt><span class="o">Debug.</span>LogError<span class="a">(value)</span></dt><dd>In red.</dd></div><div data-n="debug.assert"><dt><span class="o">Debug.</span>Assert<span class="a">(ok, message)</span></dt><dd>An error if <code>ok</code> is false.</dd></div><div data-n="debug.watch"><dt><span class="o">Debug.</span>Watch<span class="a">(name, value)</span></dt><dd>Show a live value in the Debug tab.</dd></div><div data-n="debug.break"><dt><span class="o">Debug.</span>Break<span class="a">()</span></dt><dd>Pause the game.</dd></div><div data-n="debug.drawline"><dt><span class="o">Debug.</span>DrawLine<span class="a">(a, b, color, seconds)</span></dt><dd>A line in the world. Colour and seconds may be left out.</dd></div><div data-n="debug.drawray"><dt><span class="o">Debug.</span>DrawRay<span class="a">(start, direction, color, seconds)</span></dt><dd>A line from a point.</dd></div><div data-n="debug.drawsphere"><dt><span class="o">Debug.</span>DrawSphere<span class="a">(center, radius, color, seconds)</span></dt><dd>A wire sphere.</dd></div><div data-n="debug.drawbox"><dt><span class="o">Debug.</span>DrawBox<span class="a">(center, size, color, seconds)</span></dt><dd>A wire box.</dd></div></dl></section><section class="api" id="mathf"><h3>Mathf</h3><p>Numbers. Angles for Sin and friends are in radians.</p><dl><div data-n="mathf.pi"><dt><span class="o">Mathf.</span>PI</dt><dd>3.14159…</dd></div><div data-n="mathf.deg2rad"><dt><span class="o">Mathf.</span>Deg2Rad</dt><dd>Multiply degrees by this to get radians.</dd></div><div data-n="mathf.rad2deg"><dt><span class="o">Mathf.</span>Rad2Deg</dt><dd>Multiply radians by this to get degrees.</dd></div><div data-n="mathf.infinity"><dt><span class="o">Mathf.</span>Infinity</dt><dd>Larger than any number.</dd></div><div data-n="mathf.negativeinfinity"><dt><span class="o">Mathf.</span>NegativeInfinity</dt><dd>Smaller than any number.</dd></div><div data-n="mathf.epsilon"><dt><span class="o">Mathf.</span>Epsilon</dt><dd>A very small number.</dd></div><div data-n="mathf.abs"><dt><span class="o">Mathf.</span>Abs<span class="a">(x)</span></dt><dd>Without the minus sign.</dd></div><div data-n="mathf.sign"><dt><span class="o">Mathf.</span>Sign<span class="a">(x)</span></dt><dd>1 or -1.</dd></div><div data-n="mathf.min"><dt><span class="o">Mathf.</span>Min<span class="a">(a, b)</span></dt><dd>The smaller.</dd></div><div data-n="mathf.max"><dt><span class="o">Mathf.</span>Max<span class="a">(a, b)</span></dt><dd>The larger.</dd></div><div data-n="mathf.clamp"><dt><span class="o">Mathf.</span>Clamp<span class="a">(x, low, high)</span></dt><dd>Keep it in between.</dd></div><div data-n="mathf.clamp01"><dt><span class="o">Mathf.</span>Clamp01<span class="a">(x)</span></dt><dd>Keep it between 0 and 1.</dd></div><div data-n="mathf.floor"><dt><span class="o">Mathf.</span>Floor<span class="a">(x)</span></dt><dd>Round down.</dd></div><div data-n="mathf.ceil"><dt><span class="o">Mathf.</span>Ceil<span class="a">(x)</span></dt><dd>Round up.</dd></div><div data-n="mathf.round"><dt><span class="o">Mathf.</span>Round<span class="a">(x)</span></dt><dd>Round. Halves go to the even number.</dd></div><div data-n="mathf.floortoint"><dt><span class="o">Mathf.</span>FloorToInt<span class="a">(x)</span></dt><dd>Round down to a whole number.</dd></div><div data-n="mathf.ceiltoint"><dt><span class="o">Mathf.</span>CeilToInt<span class="a">(x)</span></dt><dd>Round up to a whole number.</dd></div><div data-n="mathf.roundtoint"><dt><span class="o">Mathf.</span>RoundToInt<span class="a">(x)</span></dt><dd>Round to a whole number.</dd></div><div data-n="mathf.sqrt"><dt><span class="o">Mathf.</span>Sqrt<span class="a">(x)</span></dt><dd>Square root.</dd></div><div data-n="mathf.pow"><dt><span class="o">Mathf.</span>Pow<span class="a">(x, power)</span></dt><dd>x to a power.</dd></div><div data-n="mathf.exp"><dt><span class="o">Mathf.</span>Exp<span class="a">(x)</span></dt><dd>e to a power.</dd></div><div data-n="mathf.log"><dt><span class="o">Mathf.</span>Log<span class="a">(x, base)</span></dt><dd>Logarithm. Natural if the base is left out.</dd></div><div data-n="mathf.log10"><dt><span class="o">Mathf.</span>Log10<span class="a">(x)</span></dt><dd>Logarithm with base 10.</dd></div><div data-n="mathf.sin"><dt><span class="o">Mathf.</span>Sin<span class="a">(x)</span></dt><dd>Sine.</dd></div><div data-n="mathf.cos"><dt><span class="o">Mathf.</span>Cos<span class="a">(x)</span></dt><dd>Cosine.</dd></div><div data-n="mathf.tan"><dt><span class="o">Mathf.</span>Tan<span class="a">(x)</span></dt><dd>Tangent.</dd></div><div data-n="mathf.asin"><dt><span class="o">Mathf.</span>Asin<span class="a">(x)</span></dt><dd>Arc sine.</dd></div><div data-n="mathf.acos"><dt><span class="o">Mathf.</span>Acos<span class="a">(x)</span></dt><dd>Arc cosine.</dd></div><div data-n="mathf.atan"><dt><span class="o">Mathf.</span>Atan<span class="a">(x)</span></dt><dd>Arc tangent.</dd></div><div data-n="mathf.atan2"><dt><span class="o">Mathf.</span>Atan2<span class="a">(y, x)</span></dt><dd>The angle of a direction.</dd></div><div data-n="mathf.lerp"><dt><span class="o">Mathf.</span>Lerp<span class="a">(a, b, t)</span></dt><dd>Between a and b. t goes from 0 to 1.</dd></div><div data-n="mathf.lerpunclamped"><dt><span class="o">Mathf.</span>LerpUnclamped<span class="a">(a, b, t)</span></dt><dd>The same, with no limit on t.</dd></div><div data-n="mathf.inverselerp"><dt><span class="o">Mathf.</span>InverseLerp<span class="a">(a, b, x)</span></dt><dd>How far x is from a to b.</dd></div><div data-n="mathf.lerpangle"><dt><span class="o">Mathf.</span>LerpAngle<span class="a">(a, b, t)</span></dt><dd>Lerp for degrees, the short way round.</dd></div><div data-n="mathf.movetowards"><dt><span class="o">Mathf.</span>MoveTowards<span class="a">(x, target, step)</span></dt><dd>Closer by at most one step.</dd></div><div data-n="mathf.movetowardsangle"><dt><span class="o">Mathf.</span>MoveTowardsAngle<span class="a">(x, target, step)</span></dt><dd>The same for degrees.</dd></div><div data-n="mathf.deltaangle"><dt><span class="o">Mathf.</span>DeltaAngle<span class="a">(a, b)</span></dt><dd>The shortest turn from a to b.</dd></div><div data-n="mathf.smoothstep"><dt><span class="o">Mathf.</span>SmoothStep<span class="a">(a, b, t)</span></dt><dd>Lerp that starts and ends gently.</dd></div><div data-n="mathf.smoothdamp"><dt><span class="o">Mathf.</span>SmoothDamp<span class="a">(x, target, velocity, time)</span></dt><dd>Gives the next value and velocity. Keep the velocity for the next frame.</dd></div><div data-n="mathf.repeat"><dt><span class="o">Mathf.</span>Repeat<span class="a">(x, length)</span></dt><dd>Wrap round after length.</dd></div><div data-n="mathf.pingpong"><dt><span class="o">Mathf.</span>PingPong<span class="a">(x, length)</span></dt><dd>Go up to length and back.</dd></div><div data-n="mathf.perlinnoise"><dt><span class="o">Mathf.</span>PerlinNoise<span class="a">(x, y)</span></dt><dd>Smooth random numbers from 0 to 1.</dd></div><div data-n="mathf.approximately"><dt><span class="o">Mathf.</span>Approximately<span class="a">(a, b)</span></dt><dd>Almost equal?</dd></div></dl></section><section class="api" id="random"><h3>Random</h3><p>Chance.</p><dl><div data-n="random.value"><dt><span class="o">Random.</span>value</dt><dd>0 to 1.</dd></div><div data-n="random.range"><dt><span class="o">Random.</span>Range<span class="a">(low, high)</span></dt><dd>Between two numbers. With whole numbers, high is never picked.</dd></div><div data-n="random.insideunitsphere"><dt><span class="o">Random.</span>insideUnitSphere</dt><dd>A point inside a ball of radius 1.</dd></div><div data-n="random.onunitsphere"><dt><span class="o">Random.</span>onUnitSphere</dt><dd>A point on its surface.</dd></div><div data-n="random.insideunitcircle"><dt><span class="o">Random.</span>insideUnitCircle</dt><dd>A point in a flat circle (x and y).</dd></div><div data-n="random.rotation"><dt><span class="o">Random.</span>rotation</dt><dd>Any rotation.</dd></div><div data-n="random.colorhsv"><dt><span class="o">Random.</span>ColorHSV<span class="a">()</span></dt><dd>Any colour.</dd></div><div data-n="random.initstate"><dt><span class="o">Random.</span>InitState<span class="a">(seed)</span></dt><dd>Get the same numbers every time.</dd></div></dl></section><section class="api" id="a-vector"><h3>A vector</h3><p>What positions, directions and colours are made of. Use + - * / and ==.</p><dl><div data-n="x"><dt><span class="o"></span>x</dt><dd>The first part. r for colours.</dd></div><div data-n="y"><dt><span class="o"></span>y</dt><dd>The second part. g for colours.</dd></div><div data-n="z"><dt><span class="o"></span>z</dt><dd>The third part. b for colours.</dd></div><div data-n="magnitude"><dt><span class="o"></span>magnitude</dt><dd>Its length.</dd></div><div data-n="sqrmagnitude"><dt><span class="o"></span>sqrMagnitude</dt><dd>Its length squared, which is faster.</dd></div><div data-n="normalized"><dt><span class="o"></span>normalized</dt><dd>The same direction with length 1.</dd></div><div data-n="normalize"><dt><span class="o"></span>Normalize<span class="a">()</span></dt><dd>Make its length 1.</dd></div><div data-n="set"><dt><span class="o"></span>Set<span class="a">(x, y, z)</span></dt><dd>Change all three.</dd></div></dl></section><section class="api" id="vector3"><h3>Vector3</h3><p>Work with vectors.</p><dl><div data-n="vector3.zero"><dt><span class="o">Vector3.</span>zero</dt><dd>(0, 0, 0)</dd></div><div data-n="vector3.one"><dt><span class="o">Vector3.</span>one</dt><dd>(1, 1, 1)</dd></div><div data-n="vector3.up"><dt><span class="o">Vector3.</span>up</dt><dd>(0, 1, 0)</dd></div><div data-n="vector3.down"><dt><span class="o">Vector3.</span>down</dt><dd>(0, -1, 0)</dd></div><div data-n="vector3.right"><dt><span class="o">Vector3.</span>right</dt><dd>(1, 0, 0)</dd></div><div data-n="vector3.left"><dt><span class="o">Vector3.</span>left</dt><dd>(-1, 0, 0)</dd></div><div data-n="vector3.forward"><dt><span class="o">Vector3.</span>forward</dt><dd>(0, 0, 1)</dd></div><div data-n="vector3.back"><dt><span class="o">Vector3.</span>back</dt><dd>(0, 0, -1)</dd></div><div data-n="vector3.distance"><dt><span class="o">Vector3.</span>Distance<span class="a">(a, b)</span></dt><dd>How far apart.</dd></div><div data-n="vector3.dot"><dt><span class="o">Vector3.</span>Dot<span class="a">(a, b)</span></dt><dd>1 if they point the same way, 0 if sideways, -1 if opposite (for length 1).</dd></div><div data-n="vector3.cross"><dt><span class="o">Vector3.</span>Cross<span class="a">(a, b)</span></dt><dd>A direction at right angles to both.</dd></div><div data-n="vector3.angle"><dt><span class="o">Vector3.</span>Angle<span class="a">(a, b)</span></dt><dd>Degrees between them.</dd></div><div data-n="vector3.signedangle"><dt><span class="o">Vector3.</span>SignedAngle<span class="a">(a, b, axis)</span></dt><dd>Degrees, with a sign for the side.</dd></div><div data-n="vector3.lerp"><dt><span class="o">Vector3.</span>Lerp<span class="a">(a, b, t)</span></dt><dd>Between a and b.</dd></div><div data-n="vector3.lerpunclamped"><dt><span class="o">Vector3.</span>LerpUnclamped<span class="a">(a, b, t)</span></dt><dd>With no limit on t.</dd></div><div data-n="vector3.slerp"><dt><span class="o">Vector3.</span>Slerp<span class="a">(a, b, t)</span></dt><dd>Between two directions, along an arc.</dd></div><div data-n="vector3.movetowards"><dt><span class="o">Vector3.</span>MoveTowards<span class="a">(a, b, step)</span></dt><dd>Closer by at most one step.</dd></div><div data-n="vector3.rotatetowards"><dt><span class="o">Vector3.</span>RotateTowards<span class="a">(a, b, radians, length)</span></dt><dd>Turn one direction towards another.</dd></div><div data-n="vector3.smoothdamp"><dt><span class="o">Vector3.</span>SmoothDamp<span class="a">(a, b, velocity, time)</span></dt><dd>Gives the next value and velocity.</dd></div><div data-n="vector3.reflect"><dt><span class="o">Vector3.</span>Reflect<span class="a">(direction, normal)</span></dt><dd>Bounce off a surface.</dd></div><div data-n="vector3.project"><dt><span class="o">Vector3.</span>Project<span class="a">(a, b)</span></dt><dd>The part of a along b.</dd></div><div data-n="vector3.projectonplane"><dt><span class="o">Vector3.</span>ProjectOnPlane<span class="a">(a, normal)</span></dt><dd>The part of a along a surface.</dd></div><div data-n="vector3.clampmagnitude"><dt><span class="o">Vector3.</span>ClampMagnitude<span class="a">(v, length)</span></dt><dd>Make it no longer than this.</dd></div><div data-n="vector3.scale"><dt><span class="o">Vector3.</span>Scale<span class="a">(a, b)</span></dt><dd>Multiply part by part.</dd></div><div data-n="vector3.min"><dt><span class="o">Vector3.</span>Min<span class="a">(a, b)</span></dt><dd>The smaller of each part.</dd></div><div data-n="vector3.max"><dt><span class="o">Vector3.</span>Max<span class="a">(a, b)</span></dt><dd>The larger of each part.</dd></div><div data-n="vector3.normalize"><dt><span class="o">Vector3.</span>Normalize<span class="a">(v)</span></dt><dd>The same direction with length 1.</dd></div></dl></section><section class="api" id="a-rotation"><h3>A rotation</h3><p>Multiply two to combine them. Multiply by a vector to turn it.</p><dl><div data-n="eulerangles"><dt><span class="o"></span>eulerAngles</dt><dd>The same rotation in degrees.</dd></div><div data-n="normalized"><dt><span class="o"></span>normalized</dt><dd>A tidied-up copy.</dd></div><div data-n="w"><dt><span class="o"></span>w</dt><dd>The fourth part. There are also x, y and z.</dd></div></dl></section><section class="api" id="quaternion"><h3>Quaternion</h3><p>Work with rotations.</p><dl><div data-n="quaternion.identity"><dt><span class="o">Quaternion.</span>identity</dt><dd>No rotation.</dd></div><div data-n="quaternion.euler"><dt><span class="o">Quaternion.</span>Euler<span class="a">(x, y, z)</span></dt><dd>From degrees. Also takes a vector.</dd></div><div data-n="quaternion.angleaxis"><dt><span class="o">Quaternion.</span>AngleAxis<span class="a">(degrees, axis)</span></dt><dd>A turn around an axis.</dd></div><div data-n="quaternion.lookrotation"><dt><span class="o">Quaternion.</span>LookRotation<span class="a">(forward, up)</span></dt><dd>Face a direction. <code>up</code> may be left out.</dd></div><div data-n="quaternion.fromtorotation"><dt><span class="o">Quaternion.</span>FromToRotation<span class="a">(a, b)</span></dt><dd>The turn from one direction to another.</dd></div><div data-n="quaternion.slerp"><dt><span class="o">Quaternion.</span>Slerp<span class="a">(a, b, t)</span></dt><dd>Between two rotations.</dd></div><div data-n="quaternion.lerp"><dt><span class="o">Quaternion.</span>Lerp<span class="a">(a, b, t)</span></dt><dd>The same, faster and less even.</dd></div><div data-n="quaternion.rotatetowards"><dt><span class="o">Quaternion.</span>RotateTowards<span class="a">(a, b, degrees)</span></dt><dd>Closer by at most this many degrees.</dd></div><div data-n="quaternion.inverse"><dt><span class="o">Quaternion.</span>Inverse<span class="a">(q)</span></dt><dd>The opposite turn.</dd></div><div data-n="quaternion.angle"><dt><span class="o">Quaternion.</span>Angle<span class="a">(a, b)</span></dt><dd>Degrees between them.</dd></div><div data-n="quaternion.dot"><dt><span class="o">Quaternion.</span>Dot<span class="a">(a, b)</span></dt><dd>1 if they are the same.</dd></div></dl></section><section class="api" id="color"><h3>Color</h3><p>Ready-made colours and mixing.</p><dl><div data-n="color.white"><dt><span class="o">Color.</span>white</dt><dd>(1, 1, 1)</dd></div><div data-n="color.black"><dt><span class="o">Color.</span>black</dt><dd>(0, 0, 0)</dd></div><div data-n="color.gray"><dt><span class="o">Color.</span>gray</dt><dd>(0.5, 0.5, 0.5)</dd></div><div data-n="color.red"><dt><span class="o">Color.</span>red</dt><dd>(1, 0, 0)</dd></div><div data-n="color.green"><dt><span class="o">Color.</span>green</dt><dd>(0, 1, 0)</dd></div><div data-n="color.blue"><dt><span class="o">Color.</span>blue</dt><dd>(0, 0, 1)</dd></div><div data-n="color.yellow"><dt><span class="o">Color.</span>yellow</dt><dd>(1, 0.92, 0.016)</dd></div><div data-n="color.cyan"><dt><span class="o">Color.</span>cyan</dt><dd>(0, 1, 1)</dd></div><div data-n="color.magenta"><dt><span class="o">Color.</span>magenta</dt><dd>(1, 0, 1)</dd></div><div data-n="color.orange"><dt><span class="o">Color.</span>orange</dt><dd>(1, 0.4, 0)</dd></div><div data-n="color.lerp"><dt><span class="o">Color.</span>Lerp<span class="a">(a, b, t)</span></dt><dd>Mix two colours.</dd></div><div data-n="color.hsvtorgb"><dt><span class="o">Color.</span>HSVToRGB<span class="a">(h, s, v)</span></dt><dd>From hue, saturation and value, each 0 to 1.</dd></div></dl></section></div>
+    <p id="none" hidden>Nothing has that name. Try part of a word, such as <code>force</code>.</p>
+  </main>
 </div>
-<div id="api"><section class="api" id="event-functions"><h3>Event functions</h3><p>Write these in a script and the engine calls them at the right time.</p><dl><div data-n="awake"><dt><span class="o"></span>Awake<span class="a">()</span></dt><dd>Once, as soon as the object exists. Use it to set up this object.</dd></div><div data-n="onenable"><dt><span class="o"></span>OnEnable<span class="a">()</span></dt><dd>Each time the script or its object is switched on.</dd></div><div data-n="start"><dt><span class="o"></span>Start<span class="a">()</span></dt><dd>Once, before the first Update. Every other object's Awake has run by now.</dd></div><div data-n="fixedupdate"><dt><span class="o"></span>FixedUpdate<span class="a">()</span></dt><dd>50 times a second, in step with physics. Put forces here.</dd></div><div data-n="update"><dt><span class="o"></span>Update<span class="a">()</span></dt><dd>Every frame. Put input and movement here.</dd></div><div data-n="lateupdate"><dt><span class="o"></span>LateUpdate<span class="a">()</span></dt><dd>Every frame, after every Update. Good for cameras that follow something.</dd></div><div data-n="ongui"><dt><span class="o"></span>OnGUI<span class="a">()</span></dt><dd>Every frame, to draw text and buttons on the screen.</dd></div><div data-n="ondisable"><dt><span class="o"></span>OnDisable<span class="a">()</span></dt><dd>When the script or its object is switched off.</dd></div><div data-n="ondestroy"><dt><span class="o"></span>OnDestroy<span class="a">()</span></dt><dd>Before the object is removed.</dd></div><div data-n="onapplicationquit"><dt><span class="o"></span>OnApplicationQuit<span class="a">()</span></dt><dd>When the game closes.</dd></div><div data-n="oncollisionenter"><dt><span class="o"></span>OnCollisionEnter<span class="a">(other)</span></dt><dd>Two colliders started touching. <code>other</code> is the other GameObject.</dd></div><div data-n="oncollisionstay"><dt><span class="o"></span>OnCollisionStay<span class="a">(other)</span></dt><dd>Every physics step while they touch.</dd></div><div data-n="oncollisionexit"><dt><span class="o"></span>OnCollisionExit<span class="a">(other)</span></dt><dd>They stopped touching.</dd></div><div data-n="ontriggerenter"><dt><span class="o"></span>OnTriggerEnter<span class="a">(other)</span></dt><dd>Something entered a collider with Is Trigger on.</dd></div><div data-n="ontriggerstay"><dt><span class="o"></span>OnTriggerStay<span class="a">(other)</span></dt><dd>Every physics step while inside.</dd></div><div data-n="ontriggerexit"><dt><span class="o"></span>OnTriggerExit<span class="a">(other)</span></dt><dd>It left.</dd></div><div data-n="onmouseenter"><dt><span class="o"></span>OnMouseEnter<span class="a">()</span></dt><dd>The pointer moved onto this object's collider.</dd></div><div data-n="onmouseover"><dt><span class="o"></span>OnMouseOver<span class="a">()</span></dt><dd>Every frame while it is there.</dd></div><div data-n="onmouseexit"><dt><span class="o"></span>OnMouseExit<span class="a">()</span></dt><dd>It moved off.</dd></div><div data-n="onmousedown"><dt><span class="o"></span>OnMouseDown<span class="a">()</span></dt><dd>The left button was pressed on this object.</dd></div><div data-n="onmousedrag"><dt><span class="o"></span>OnMouseDrag<span class="a">()</span></dt><dd>Every frame while it is held.</dd></div><div data-n="onmouseup"><dt><span class="o"></span>OnMouseUp<span class="a">()</span></dt><dd>It was let go.</dd></div><div data-n="onmouseupasbutton"><dt><span class="o"></span>OnMouseUpAsButton<span class="a">()</span></dt><dd>It was let go over the same object, like a button click.</dd></div></dl></section><section class="api" id="global-functions"><h3>Global functions</h3><p>Available everywhere.</p><dl><div data-n="instantiate"><dt><span class="o"></span>Instantiate<span class="a">(object)</span></dt><dd>Copy an object, or make one from a prefab by its name. Add a position, or a position and a rotation, or a parent transform. Returns the new GameObject.</dd></div><div data-n="destroy"><dt><span class="o"></span>Destroy<span class="a">(object)</span></dt><dd>Remove an object or a component once the current functions are done. Add a number to wait that many seconds.</dd></div><div data-n="dontdestroyonload"><dt><span class="o"></span>DontDestroyOnLoad<span class="a">(object)</span></dt><dd>Keep an object when another scene is loaded.</dd></div><div data-n="exists"><dt><span class="o"></span>Exists<span class="a">(object)</span></dt><dd>False once the object or component has been destroyed.</dd></div><div data-n="invoke"><dt><span class="o"></span>Invoke<span class="a">(function, seconds)</span></dt><dd>Call one of this script's functions later. The name goes in quotes.</dd></div><div data-n="invokerepeating"><dt><span class="o"></span>InvokeRepeating<span class="a">(function, seconds, every)</span></dt><dd>Call it again and again.</dd></div><div data-n="cancelinvoke"><dt><span class="o"></span>CancelInvoke<span class="a">(function)</span></dt><dd>Stop those calls. Leave the name out to stop all of them.</dd></div><div data-n="isinvoking"><dt><span class="o"></span>IsInvoking<span class="a">(function)</span></dt><dd>Is a call waiting?</dd></div><div data-n="vector3"><dt><span class="o"></span>Vector3<span class="a">(x, y, z)</span></dt><dd>A position, direction or size. z may be left out.</dd></div><div data-n="vector2"><dt><span class="o"></span>Vector2<span class="a">(x, y)</span></dt><dd>The same as Vector3(x, y, 0).</dd></div><div data-n="color"><dt><span class="o"></span>Color<span class="a">(r, g, b)</span></dt><dd>A colour. Each part goes from 0 to 1.</dd></div><div data-n="rect"><dt><span class="o"></span>Rect<span class="a">(x, y, width, height)</span></dt><dd>An area of the screen, counted from the top left.</dd></div><div data-n="quaternion"><dt><span class="o"></span>Quaternion<span class="a">(x, y, z, w)</span></dt><dd>A rotation from its four parts. Quaternion.Euler is usually easier.</dd></div><div data-n="gameobject"><dt><span class="o"></span>GameObject<span class="a">(name)</span></dt><dd>Make a new, empty object.</dd></div><div data-n="print"><dt><span class="o"></span>print<span class="a">(value)</span></dt><dd>Write to the Console.</dd></div></dl></section><section class="api" id="gameobject"><h3>GameObject</h3><p>The object this script is on, or any other one. Components have these too, except the parts about being active.</p><dl><div data-n="gameobject.name"><dt><span class="o">gameObject.</span>name</dt><dd>The object's name.</dd></div><div data-n="gameobject.tag"><dt><span class="o">gameObject.</span>tag</dt><dd>A word to find it by, such as &quot;Enemy&quot;.</dd></div><div data-n="gameobject.layer"><dt><span class="o">gameObject.</span>layer</dt><dd>0 to 31. Used by rays and Physics.IgnoreLayerCollision.</dd></div><div data-n="gameobject.activeself"><dt><span class="o">gameObject.</span>activeSelf</dt><dd>Is it switched on?</dd></div><div data-n="gameobject.activeinhierarchy"><dt><span class="o">gameObject.</span>activeInHierarchy</dt><dd>Is it switched on, and every parent too?</dd></div><div data-n="gameobject.transform"><dt><span class="o">gameObject.</span>transform</dt><dd>Its Transform.</dd></div><div data-n="gameobject.rigidbody"><dt><span class="o">gameObject.</span>rigidbody</dt><dd>Its Rigidbody. The same goes for light, renderer, collider, camera, audio, controller and particles.</dd></div><div data-n="gameobject.setactive"><dt><span class="o">gameObject.</span>SetActive<span class="a">(on)</span></dt><dd>Switch it on or off.</dd></div><div data-n="gameobject.comparetag"><dt><span class="o">gameObject.</span>CompareTag<span class="a">(tag)</span></dt><dd>Does it have this tag?</dd></div><div data-n="gameobject.getcomponent"><dt><span class="o">gameObject.</span>GetComponent<span class="a">(name)</span></dt><dd>A component by name, such as &quot;Light&quot;, or a script by its file name. Gives () if there is none.</dd></div><div data-n="gameobject.getcomponentinchildren"><dt><span class="o">gameObject.</span>GetComponentInChildren<span class="a">(name)</span></dt><dd>Look in this object, then everything inside it.</dd></div><div data-n="gameobject.getcomponentinparent"><dt><span class="o">gameObject.</span>GetComponentInParent<span class="a">(name)</span></dt><dd>Look in this object, then its parents.</dd></div><div data-n="gameobject.getcomponentsinchildren"><dt><span class="o">gameObject.</span>GetComponentsInChildren<span class="a">(name)</span></dt><dd>All of them, as a list.</dd></div><div data-n="gameobject.addcomponent"><dt><span class="o">gameObject.</span>AddComponent<span class="a">(name)</span></dt><dd>Add a component or a script. Returns it.</dd></div><div data-n="gameobject.sendmessage"><dt><span class="o">gameObject.</span>SendMessage<span class="a">(function, value)</span></dt><dd>Call a function on every script of this object. The value may be left out.</dd></div><div data-n="gameobject.broadcastmessage"><dt><span class="o">gameObject.</span>BroadcastMessage<span class="a">(function, value)</span></dt><dd>The same, for everything inside it as well.</dd></div></dl></section><section class="api" id="gameobject-finding"><h3>GameObject (finding)</h3><p>Find objects and make new ones.</p><dl><div data-n="gameobject.find"><dt><span class="o">GameObject.</span>Find<span class="a">(name)</span></dt><dd>The first active object with this name. &quot;Parent/Child&quot; works. Gives () if there is none.</dd></div><div data-n="gameobject.findwithtag"><dt><span class="o">GameObject.</span>FindWithTag<span class="a">(tag)</span></dt><dd>The first active object with this tag.</dd></div><div data-n="gameobject.findgameobjectswithtag"><dt><span class="o">GameObject.</span>FindGameObjectsWithTag<span class="a">(tag)</span></dt><dd>All of them, as a list.</dd></div><div data-n="gameobject.findobjectsoftype"><dt><span class="o">GameObject.</span>FindObjectsOfType<span class="a">(component)</span></dt><dd>Every active component of this kind, as a list. Scripts too.</dd></div><div data-n="gameobject.createprimitive"><dt><span class="o">GameObject.</span>CreatePrimitive<span class="a">(shape)</span></dt><dd>&quot;Cube&quot;, &quot;Sphere&quot;, &quot;Capsule&quot;, &quot;Cylinder&quot;, &quot;Plane&quot; or &quot;Quad&quot;, with a collider.</dd></div></dl></section><section class="api" id="other-scripts"><h3>Other scripts</h3><p>What GetComponent(&quot;MyScript&quot;) gives you.</p><dl><div data-n="call"><dt><span class="o"></span>Call<span class="a">(function, value)</span></dt><dd>Call one of its functions and get the answer. Up to two values.</dd></div><div data-n="enabled"><dt><span class="o"></span>enabled</dt><dd>Is the script switched on?</dd></div></dl></section><section class="api" id="transform"><h3>Transform</h3><p>Where an object is, how it is turned and how big it is.</p><dl><div data-n="transform.position"><dt><span class="o">transform.</span>position</dt><dd>Position in the world.</dd></div><div data-n="transform.localposition"><dt><span class="o">transform.</span>localPosition</dt><dd>Position inside the parent.</dd></div><div data-n="transform.rotation"><dt><span class="o">transform.</span>rotation</dt><dd>Rotation in the world, as a Quaternion.</dd></div><div data-n="transform.localrotation"><dt><span class="o">transform.</span>localRotation</dt><dd>Rotation inside the parent.</dd></div><div data-n="transform.eulerangles"><dt><span class="o">transform.</span>eulerAngles</dt><dd>Rotation in the world, in degrees.</dd></div><div data-n="transform.localeulerangles"><dt><span class="o">transform.</span>localEulerAngles</dt><dd>Rotation inside the parent, in degrees.</dd></div><div data-n="transform.localscale"><dt><span class="o">transform.</span>localScale</dt><dd>Size inside the parent.</dd></div><div data-n="transform.lossyscale"><dt><span class="o">transform.</span>lossyScale</dt><dd>Size in the world. Can't be set.</dd></div><div data-n="transform.forward"><dt><span class="o">transform.</span>forward</dt><dd>The direction it faces (blue arrow). Can be set.</dd></div><div data-n="transform.right"><dt><span class="o">transform.</span>right</dt><dd>The direction to its right.</dd></div><div data-n="transform.up"><dt><span class="o">transform.</span>up</dt><dd>The direction above it.</dd></div><div data-n="transform.parent"><dt><span class="o">transform.</span>parent</dt><dd>The parent's transform, or (). Can be set.</dd></div><div data-n="transform.root"><dt><span class="o">transform.</span>root</dt><dd>The topmost parent.</dd></div><div data-n="transform.childcount"><dt><span class="o">transform.</span>childCount</dt><dd>How many objects are directly inside it.</dd></div><div data-n="transform.gameobject"><dt><span class="o">transform.</span>gameObject</dt><dd>The object it belongs to.</dd></div><div data-n="transform.translate"><dt><span class="o">transform.</span>Translate<span class="a">(v)</span></dt><dd>Move along its own axes. Add Space.World for the world's axes. Also takes x, y, z.</dd></div><div data-n="transform.rotate"><dt><span class="o">transform.</span>Rotate<span class="a">(v)</span></dt><dd>Turn by degrees. Add Space.World for the world's axes. Also takes x, y, z, or an axis and an angle.</dd></div><div data-n="transform.rotatearound"><dt><span class="o">transform.</span>RotateAround<span class="a">(point, axis, degrees)</span></dt><dd>Swing around a point.</dd></div><div data-n="transform.lookat"><dt><span class="o">transform.</span>LookAt<span class="a">(target)</span></dt><dd>Face a position or a transform.</dd></div><div data-n="transform.setparent"><dt><span class="o">transform.</span>SetParent<span class="a">(parent, keepWorld)</span></dt><dd>Put it inside another object. keepWorld is true unless you say false.</dd></div><div data-n="transform.setpositionandrotation"><dt><span class="o">transform.</span>SetPositionAndRotation<span class="a">(position, rotation)</span></dt><dd>Set both.</dd></div><div data-n="transform.getchild"><dt><span class="o">transform.</span>GetChild<span class="a">(index)</span></dt><dd>The child with this number, from 0.</dd></div><div data-n="transform.find"><dt><span class="o">transform.</span>Find<span class="a">(name)</span></dt><dd>A child by name, or &quot;Arm/Hand&quot;. Gives () if there is none.</dd></div><div data-n="transform.ischildof"><dt><span class="o">transform.</span>IsChildOf<span class="a">(transform)</span></dt><dd>Is it inside that one?</dd></div><div data-n="transform.detachchildren"><dt><span class="o">transform.</span>DetachChildren<span class="a">()</span></dt><dd>Let go of everything inside it.</dd></div><div data-n="transform.getsiblingindex"><dt><span class="o">transform.</span>GetSiblingIndex<span class="a">()</span></dt><dd>Its place in the list.</dd></div><div data-n="transform.setsiblingindex"><dt><span class="o">transform.</span>SetSiblingIndex<span class="a">(index)</span></dt><dd>Change its place in the list.</dd></div><div data-n="transform.transformpoint"><dt><span class="o">transform.</span>TransformPoint<span class="a">(v)</span></dt><dd>From its own space to the world.</dd></div><div data-n="transform.inversetransformpoint"><dt><span class="o">transform.</span>InverseTransformPoint<span class="a">(v)</span></dt><dd>From the world to its own space.</dd></div><div data-n="transform.transformdirection"><dt><span class="o">transform.</span>TransformDirection<span class="a">(v)</span></dt><dd>The same for directions. Size is ignored.</dd></div><div data-n="transform.inversetransformdirection"><dt><span class="o">transform.</span>InverseTransformDirection<span class="a">(v)</span></dt><dd>And back.</dd></div><div data-n="transform.transformvector"><dt><span class="o">transform.</span>TransformVector<span class="a">(v)</span></dt><dd>The same for directions, with size.</dd></div><div data-n="transform.inversetransformvector"><dt><span class="o">transform.</span>InverseTransformVector<span class="a">(v)</span></dt><dd>And back.</dd></div></dl></section><section class="api" id="rigidbody"><h3>Rigidbody</h3><p>Lets physics move an object.</p><dl><div data-n="rigidbody.velocity"><dt><span class="o">rigidbody.</span>velocity</dt><dd>Speed and direction. linearVelocity is the same.</dd></div><div data-n="rigidbody.angularvelocity"><dt><span class="o">rigidbody.</span>angularVelocity</dt><dd>Spin, in radians per second.</dd></div><div data-n="rigidbody.mass"><dt><span class="o">rigidbody.</span>mass</dt><dd>Weight in kilograms.</dd></div><div data-n="rigidbody.drag"><dt><span class="o">rigidbody.</span>drag</dt><dd>Slows movement. linearDamping is the same.</dd></div><div data-n="rigidbody.angulardrag"><dt><span class="o">rigidbody.</span>angularDrag</dt><dd>Slows spin. angularDamping is the same.</dd></div><div data-n="rigidbody.usegravity"><dt><span class="o">rigidbody.</span>useGravity</dt><dd>Does it fall?</dd></div><div data-n="rigidbody.iskinematic"><dt><span class="o">rigidbody.</span>isKinematic</dt><dd>True means only scripts move it.</dd></div><div data-n="rigidbody.freezerotation"><dt><span class="o">rigidbody.</span>freezeRotation</dt><dd>Stop physics turning it.</dd></div><div data-n="rigidbody.freezeposition"><dt><span class="o">rigidbody.</span>freezePosition</dt><dd>Axes it may not move along, such as Vector3(1, 0, 0).</dd></div><div data-n="rigidbody.position"><dt><span class="o">rigidbody.</span>position</dt><dd>The same as transform.position.</dd></div><div data-n="rigidbody.rotation"><dt><span class="o">rigidbody.</span>rotation</dt><dd>The same as transform.rotation.</dd></div><div data-n="rigidbody.addforce"><dt><span class="o">rigidbody.</span>AddForce<span class="a">(force, mode)</span></dt><dd>Push. The mode is ForceMode.Force, Impulse, Acceleration or VelocityChange.</dd></div><div data-n="rigidbody.addimpulse"><dt><span class="o">rigidbody.</span>AddImpulse<span class="a">(force)</span></dt><dd>One sudden push.</dd></div><div data-n="rigidbody.addrelativeforce"><dt><span class="o">rigidbody.</span>AddRelativeForce<span class="a">(force, mode)</span></dt><dd>Push along its own axes.</dd></div><div data-n="rigidbody.addtorque"><dt><span class="o">rigidbody.</span>AddTorque<span class="a">(torque, mode)</span></dt><dd>Twist.</dd></div><div data-n="rigidbody.addrelativetorque"><dt><span class="o">rigidbody.</span>AddRelativeTorque<span class="a">(torque, mode)</span></dt><dd>Twist around its own axes.</dd></div><div data-n="rigidbody.addforceatposition"><dt><span class="o">rigidbody.</span>AddForceAtPosition<span class="a">(force, point, mode)</span></dt><dd>Push at a point, which also spins it.</dd></div><div data-n="rigidbody.addexplosionforce"><dt><span class="o">rigidbody.</span>AddExplosionForce<span class="a">(force, center, radius)</span></dt><dd>Push away from a point. Add a number to lift it as well.</dd></div><div data-n="rigidbody.moveposition"><dt><span class="o">rigidbody.</span>MovePosition<span class="a">(position)</span></dt><dd>Move there at the next physics step.</dd></div><div data-n="rigidbody.moverotation"><dt><span class="o">rigidbody.</span>MoveRotation<span class="a">(rotation)</span></dt><dd>Turn there.</dd></div><div data-n="rigidbody.getpointvelocity"><dt><span class="o">rigidbody.</span>GetPointVelocity<span class="a">(point)</span></dt><dd>How fast a point on it moves.</dd></div></dl></section><section class="api" id="collider"><h3>Collider</h3><p>The shape that touches things.</p><dl><div data-n="collider.enabled"><dt><span class="o">collider.</span>enabled</dt><dd>Is it switched on?</dd></div><div data-n="collider.istrigger"><dt><span class="o">collider.</span>isTrigger</dt><dd>True lets things pass through and calls OnTriggerEnter.</dd></div><div data-n="collider.center"><dt><span class="o">collider.</span>center</dt><dd>Offset from the object.</dd></div><div data-n="collider.size"><dt><span class="o">collider.</span>size</dt><dd>Size of a box.</dd></div><div data-n="collider.radius"><dt><span class="o">collider.</span>radius</dt><dd>Radius of a sphere or capsule.</dd></div><div data-n="collider.bounciness"><dt><span class="o">collider.</span>bounciness</dt><dd>0 to 1.</dd></div><div data-n="collider.friction"><dt><span class="o">collider.</span>friction</dt><dd>0 is ice.</dd></div><div data-n="collider.bounds"><dt><span class="o">collider.</span>bounds</dt><dd>The box around it: center, size, min and max.</dd></div></dl></section><section class="api" id="charactercontroller"><h3>CharacterController</h3><p>Walks without being pushed by physics. Add it instead of a Rigidbody.</p><dl><div data-n="controller.move"><dt><span class="o">controller.</span>Move<span class="a">(motion)</span></dt><dd>Walk this far, sliding along walls and climbing steps. Returns true on the ground.</dd></div><div data-n="controller.simplemove"><dt><span class="o">controller.</span>SimpleMove<span class="a">(speed)</span></dt><dd>Walk at this speed, with gravity added.</dd></div><div data-n="controller.isgrounded"><dt><span class="o">controller.</span>isGrounded</dt><dd>Was it on the ground after the last Move?</dd></div><div data-n="controller.velocity"><dt><span class="o">controller.</span>velocity</dt><dd>How fast it really moved.</dd></div><div data-n="controller.height"><dt><span class="o">controller.</span>height</dt><dd>Height of the capsule.</dd></div><div data-n="controller.radius"><dt><span class="o">controller.</span>radius</dt><dd>Its radius.</dd></div><div data-n="controller.center"><dt><span class="o">controller.</span>center</dt><dd>Its offset from the object.</dd></div><div data-n="controller.slopelimit"><dt><span class="o">controller.</span>slopeLimit</dt><dd>The steepest slope it can climb, in degrees.</dd></div><div data-n="controller.stepoffset"><dt><span class="o">controller.</span>stepOffset</dt><dd>The highest step it can climb.</dd></div></dl></section><section class="api" id="physics"><h3>Physics</h3><p>Ask about the world. Masks are bits: 1 &lt;&lt; 3 means layer 3.</p><dl><div data-n="physics.gravity"><dt><span class="o">Physics.</span>gravity</dt><dd>The pull on everything. Vector3(0, -9.81, 0) to begin with.</dd></div><div data-n="physics.raycast"><dt><span class="o">Physics.</span>Raycast<span class="a">(origin, direction, distance, mask)</span></dt><dd>The first thing a ray hits, or (). The result has point, normal, distance, gameObject, transform, collider and rigidbody. Distance and mask may be left out. Also takes a ray from a camera.</dd></div><div data-n="physics.raycastall"><dt><span class="o">Physics.</span>RaycastAll<span class="a">(origin, direction, distance)</span></dt><dd>Everything it hits, nearest first.</dd></div><div data-n="physics.linecast"><dt><span class="o">Physics.</span>Linecast<span class="a">(a, b)</span></dt><dd>The first thing between two points, or ().</dd></div><div data-n="physics.spherecast"><dt><span class="o">Physics.</span>SphereCast<span class="a">(origin, radius, direction, distance)</span></dt><dd>Like Raycast, with a thick ray.</dd></div><div data-n="physics.overlapsphere"><dt><span class="o">Physics.</span>OverlapSphere<span class="a">(center, radius, mask)</span></dt><dd>Every object touching a sphere, as a list.</dd></div><div data-n="physics.overlapbox"><dt><span class="o">Physics.</span>OverlapBox<span class="a">(center, halfSize, rotation)</span></dt><dd>Every object touching a box.</dd></div><div data-n="physics.checksphere"><dt><span class="o">Physics.</span>CheckSphere<span class="a">(center, radius, mask)</span></dt><dd>Is anything there?</dd></div><div data-n="physics.checkbox"><dt><span class="o">Physics.</span>CheckBox<span class="a">(center, halfSize)</span></dt><dd>Is anything there?</dd></div><div data-n="physics.ignorelayercollision"><dt><span class="o">Physics.</span>IgnoreLayerCollision<span class="a">(a, b, on)</span></dt><dd>Let two layers pass through each other. <code>on</code> may be left out.</dd></div></dl></section><section class="api" id="input"><h3>Input</h3><p>Keyboard and mouse. Names such as &quot;space&quot; and KeyCode.Space both work.</p><dl><div data-n="input.getkey"><dt><span class="o">Input.</span>GetKey<span class="a">(key)</span></dt><dd>Is it held?</dd></div><div data-n="input.getkeydown"><dt><span class="o">Input.</span>GetKeyDown<span class="a">(key)</span></dt><dd>Was it pressed this frame?</dd></div><div data-n="input.getkeyup"><dt><span class="o">Input.</span>GetKeyUp<span class="a">(key)</span></dt><dd>Was it let go this frame?</dd></div><div data-n="input.getbutton"><dt><span class="o">Input.</span>GetButton<span class="a">(name)</span></dt><dd>&quot;Jump&quot;, &quot;Fire1&quot;, &quot;Fire2&quot;, &quot;Fire3&quot;, &quot;Submit&quot; or &quot;Cancel&quot;. Is it held?</dd></div><div data-n="input.getbuttondown"><dt><span class="o">Input.</span>GetButtonDown<span class="a">(name)</span></dt><dd>Was it pressed this frame?</dd></div><div data-n="input.getbuttonup"><dt><span class="o">Input.</span>GetButtonUp<span class="a">(name)</span></dt><dd>Was it let go this frame?</dd></div><div data-n="input.getaxis"><dt><span class="o">Input.</span>GetAxis<span class="a">(name)</span></dt><dd>&quot;Horizontal&quot; or &quot;Vertical&quot; from -1 to 1, smoothed. Also &quot;Mouse X&quot;, &quot;Mouse Y&quot; and &quot;Mouse ScrollWheel&quot;.</dd></div><div data-n="input.getaxisraw"><dt><span class="o">Input.</span>GetAxisRaw<span class="a">(name)</span></dt><dd>The same without smoothing.</dd></div><div data-n="input.getmousebutton"><dt><span class="o">Input.</span>GetMouseButton<span class="a">(number)</span></dt><dd>0 is left, 1 is right, 2 is middle. Is it held?</dd></div><div data-n="input.getmousebuttondown"><dt><span class="o">Input.</span>GetMouseButtonDown<span class="a">(number)</span></dt><dd>Was it pressed this frame?</dd></div><div data-n="input.getmousebuttonup"><dt><span class="o">Input.</span>GetMouseButtonUp<span class="a">(number)</span></dt><dd>Was it let go this frame?</dd></div><div data-n="input.mouseposition"><dt><span class="o">Input.</span>mousePosition</dt><dd>In pixels from the bottom left.</dd></div><div data-n="input.mousepositiondelta"><dt><span class="o">Input.</span>mousePositionDelta</dt><dd>How far it moved this frame.</dd></div><div data-n="input.mousescrolldelta"><dt><span class="o">Input.</span>mouseScrollDelta</dt><dd>How far the wheel turned, in y.</dd></div><div data-n="input.anykey"><dt><span class="o">Input.</span>anyKey</dt><dd>Is any key or button held?</dd></div><div data-n="input.anykeydown"><dt><span class="o">Input.</span>anyKeyDown</dt><dd>Was any pressed this frame?</dd></div><div data-n="input.inputstring"><dt><span class="o">Input.</span>inputString</dt><dd>What was typed this frame.</dd></div></dl></section><section class="api" id="screen"><h3>Screen</h3><p>The game's picture.</p><dl><div data-n="screen.width"><dt><span class="o">Screen.</span>width</dt><dd>Its width.</dd></div><div data-n="screen.height"><dt><span class="o">Screen.</span>height</dt><dd>Its height.</dd></div><div data-n="screen.fullscreen"><dt><span class="o">Screen.</span>fullScreen</dt><dd>Set to true or false. Built games only. F11 does the same.</dd></div></dl></section><section class="api" id="cursor"><h3>Cursor</h3><p>The mouse pointer. Escape frees it in the editor.</p><dl><div data-n="cursor.lockstate"><dt><span class="o">Cursor.</span>lockState</dt><dd>CursorLockMode.Locked holds it still, for first-person games. CursorLockMode.None lets go.</dd></div><div data-n="cursor.visible"><dt><span class="o">Cursor.</span>visible</dt><dd>Show or hide it.</dd></div></dl></section><section class="api" id="gui"><h3>GUI</h3><p>Text and buttons. Only works inside OnGUI. Set the style properties before drawing.</p><dl><div data-n="gui.label"><dt><span class="o">GUI.</span>Label<span class="a">(rect, text)</span></dt><dd>Write text.</dd></div><div data-n="gui.box"><dt><span class="o">GUI.</span>Box<span class="a">(rect, text)</span></dt><dd>A filled box with a title.</dd></div><div data-n="gui.button"><dt><span class="o">GUI.</span>Button<span class="a">(rect, text)</span></dt><dd>A button. Returns true when clicked.</dd></div><div data-n="gui.toggle"><dt><span class="o">GUI.</span>Toggle<span class="a">(rect, on, text)</span></dt><dd>A tick box. Returns whether it is on.</dd></div><div data-n="gui.horizontalslider"><dt><span class="o">GUI.</span>HorizontalSlider<span class="a">(rect, value, low, high)</span></dt><dd>A slider. Returns the new value.</dd></div><div data-n="gui.textfield"><dt><span class="o">GUI.</span>TextField<span class="a">(rect, text)</span></dt><dd>A box to type in. Returns the new text.</dd></div><div data-n="gui.drawtexture"><dt><span class="o">GUI.</span>DrawTexture<span class="a">(rect, name)</span></dt><dd>A picture from assets/Textures.</dd></div><div data-n="gui.drawrect"><dt><span class="o">GUI.</span>DrawRect<span class="a">(rect, color, alpha)</span></dt><dd>A plain rectangle.</dd></div><div data-n="gui.color"><dt><span class="o">GUI.</span>color</dt><dd>Colour of text and edges.</dd></div><div data-n="gui.backgroundcolor"><dt><span class="o">GUI.</span>backgroundColor</dt><dd>Colour of boxes and buttons.</dd></div><div data-n="gui.backgroundalpha"><dt><span class="o">GUI.</span>backgroundAlpha</dt><dd>How solid they are, 0 to 1.</dd></div><div data-n="gui.fontsize"><dt><span class="o">GUI.</span>fontSize</dt><dd>Size of text. 16 to begin with.</dd></div><div data-n="gui.alignment"><dt><span class="o">GUI.</span>alignment</dt><dd>&quot;Left&quot;, &quot;Center&quot; or &quot;Right&quot;.</dd></div></dl></section><section class="api" id="camera"><h3>Camera</h3><p>What the game looks through. The camera with the highest depth is shown.</p><dl><div data-n="camera.fieldofview"><dt><span class="o">camera.</span>fieldOfView</dt><dd>How wide it sees, in degrees.</dd></div><div data-n="camera.orthographic"><dt><span class="o">camera.</span>orthographic</dt><dd>True removes perspective.</dd></div><div data-n="camera.orthographicsize"><dt><span class="o">camera.</span>orthographicSize</dt><dd>Half the height it sees when orthographic.</dd></div><div data-n="camera.nearclipplane"><dt><span class="o">camera.</span>nearClipPlane</dt><dd>Nearer things are not drawn.</dd></div><div data-n="camera.farclipplane"><dt><span class="o">camera.</span>farClipPlane</dt><dd>Farther things are not drawn.</dd></div><div data-n="camera.backgroundcolor"><dt><span class="o">camera.</span>backgroundColor</dt><dd>Used when skybox is false.</dd></div><div data-n="camera.skybox"><dt><span class="o">camera.</span>skybox</dt><dd>Draw the sky?</dd></div><div data-n="camera.depth"><dt><span class="o">camera.</span>depth</dt><dd>The highest wins.</dd></div><div data-n="camera.aspect"><dt><span class="o">camera.</span>aspect</dt><dd>Width divided by height.</dd></div><div data-n="camera.screenpointtoray"><dt><span class="o">camera.</span>ScreenPointToRay<span class="a">(point)</span></dt><dd>A ray to give to Physics.Raycast.</dd></div><div data-n="camera.viewportpointtoray"><dt><span class="o">camera.</span>ViewportPointToRay<span class="a">(point)</span></dt><dd>The same, with 0 to 1 across the screen.</dd></div><div data-n="camera.worldtoscreenpoint"><dt><span class="o">camera.</span>WorldToScreenPoint<span class="a">(position)</span></dt><dd>Where it appears, in pixels. z is the distance in front.</dd></div><div data-n="camera.worldtoviewportpoint"><dt><span class="o">camera.</span>WorldToViewportPoint<span class="a">(position)</span></dt><dd>The same from 0 to 1.</dd></div><div data-n="camera.screentoworldpoint"><dt><span class="o">camera.</span>ScreenToWorldPoint<span class="a">(point)</span></dt><dd>Back again. Set z to the distance in front.</dd></div><div data-n="camera.viewporttoworldpoint"><dt><span class="o">camera.</span>ViewportToWorldPoint<span class="a">(point)</span></dt><dd>The same from 0 to 1.</dd></div></dl></section><section class="api" id="camera-main"><h3>Camera (main)</h3><p>Reach the camera from any script.</p><dl><div data-n="camera.main"><dt><span class="o">Camera.</span>main</dt><dd>The camera that is shown now, or ().</dd></div></dl></section><section class="api" id="renderer"><h3>Renderer</h3><p>How an object looks.</p><dl><div data-n="renderer.color"><dt><span class="o">renderer.</span>color</dt><dd>Its colour.</dd></div><div data-n="renderer.alpha"><dt><span class="o">renderer.</span>alpha</dt><dd>1 is solid, 0 can't be seen.</dd></div><div data-n="renderer.emission"><dt><span class="o">renderer.</span>emission</dt><dd>Light it gives off.</dd></div><div data-n="renderer.metallic"><dt><span class="o">renderer.</span>metallic</dt><dd>0 to 1.</dd></div><div data-n="renderer.smoothness"><dt><span class="o">renderer.</span>smoothness</dt><dd>0 to 1.</dd></div><div data-n="renderer.texture"><dt><span class="o">renderer.</span>texture</dt><dd>A picture in assets/Textures. &quot;&quot; for none.</dd></div><div data-n="renderer.tiling"><dt><span class="o">renderer.</span>tiling</dt><dd>How often the picture repeats.</dd></div><div data-n="renderer.mesh"><dt><span class="o">renderer.</span>mesh</dt><dd>A primitive's name, or a model in assets/Models.</dd></div><div data-n="renderer.castshadows"><dt><span class="o">renderer.</span>castShadows</dt><dd>Does it cast a shadow?</dd></div><div data-n="renderer.enabled"><dt><span class="o">renderer.</span>enabled</dt><dd>Is it drawn?</dd></div></dl></section><section class="api" id="light"><h3>Light</h3><p>Lights up the scene.</p><dl><div data-n="light.intensity"><dt><span class="o">light.</span>intensity</dt><dd>How bright.</dd></div><div data-n="light.range"><dt><span class="o">light.</span>range</dt><dd>How far it reaches.</dd></div><div data-n="light.spotangle"><dt><span class="o">light.</span>spotAngle</dt><dd>How wide a spot light is.</dd></div><div data-n="light.color"><dt><span class="o">light.</span>color</dt><dd>Its colour.</dd></div><div data-n="light.type"><dt><span class="o">light.</span>type</dt><dd>&quot;Directional&quot;, &quot;Point&quot; or &quot;Spot&quot;.</dd></div><div data-n="light.shadows"><dt><span class="o">light.</span>shadows</dt><dd>Does it make shadows? Only the first directional light can.</dd></div><div data-n="light.enabled"><dt><span class="o">light.</span>enabled</dt><dd>Is it on?</dd></div></dl></section><section class="api" id="particlesystem"><h3>ParticleSystem</h3><p>Many small glowing dots: fire, smoke, sparks.</p><dl><div data-n="particles.play"><dt><span class="o">particles.</span>Play<span class="a">()</span></dt><dd>Start again.</dd></div><div data-n="particles.stop"><dt><span class="o">particles.</span>Stop<span class="a">()</span></dt><dd>Make no more. Those in the air fade out.</dd></div><div data-n="particles.clear"><dt><span class="o">particles.</span>Clear<span class="a">()</span></dt><dd>Remove them all.</dd></div><div data-n="particles.emit"><dt><span class="o">particles.</span>Emit<span class="a">(count)</span></dt><dd>Make this many now.</dd></div><div data-n="particles.isplaying"><dt><span class="o">particles.</span>isPlaying</dt><dd>Is it making more?</dd></div><div data-n="particles.particlecount"><dt><span class="o">particles.</span>particleCount</dt><dd>How many there are.</dd></div><div data-n="particles.islooping"><dt><span class="o">particles.</span>isLooping</dt><dd>Does it go on for ever?</dd></div><div data-n="particles.duration"><dt><span class="o">particles.</span>duration</dt><dd>Seconds it lasts when not looping.</dd></div><div data-n="particles.rate"><dt><span class="o">particles.</span>rate</dt><dd>How many per second.</dd></div><div data-n="particles.lifetime"><dt><span class="o">particles.</span>lifetime</dt><dd>Seconds each one lasts.</dd></div><div data-n="particles.speed"><dt><span class="o">particles.</span>speed</dt><dd>How fast they start.</dd></div><div data-n="particles.spread"><dt><span class="o">particles.</span>spread</dt><dd>Width of the cone in degrees. 180 is every way.</dd></div><div data-n="particles.gravity"><dt><span class="o">particles.</span>gravity</dt><dd>1 falls like everything else. Below 0 rises.</dd></div><div data-n="particles.size"><dt><span class="o">particles.</span>size</dt><dd>Size at the start.</dd></div><div data-n="particles.endsize"><dt><span class="o">particles.</span>endSize</dt><dd>Size at the end.</dd></div><div data-n="particles.color"><dt><span class="o">particles.</span>color</dt><dd>Colour at the start.</dd></div><div data-n="particles.endcolor"><dt><span class="o">particles.</span>endColor</dt><dd>Colour at the end.</dd></div></dl></section><section class="api" id="rendersettings"><h3>RenderSettings</h3><p>Sky, fog and ambient light.</p><dl><div data-n="rendersettings.skycolor"><dt><span class="o">RenderSettings.</span>skyColor</dt><dd>Colour above.</dd></div><div data-n="rendersettings.horizoncolor"><dt><span class="o">RenderSettings.</span>horizonColor</dt><dd>Colour in the distance.</dd></div><div data-n="rendersettings.groundcolor"><dt><span class="o">RenderSettings.</span>groundColor</dt><dd>Colour below.</dd></div><div data-n="rendersettings.ambientintensity"><dt><span class="o">RenderSettings.</span>ambientIntensity</dt><dd>Light that comes from everywhere.</dd></div><div data-n="rendersettings.fog"><dt><span class="o">RenderSettings.</span>fog</dt><dd>Is there fog?</dd></div><div data-n="rendersettings.fogcolor"><dt><span class="o">RenderSettings.</span>fogColor</dt><dd>Its colour.</dd></div><div data-n="rendersettings.fogdensity"><dt><span class="o">RenderSettings.</span>fogDensity</dt><dd>How thick it is. 0.02 is light.</dd></div></dl></section><section class="api" id="audiosource"><h3>AudioSource</h3><p>Plays sounds from assets/Audio: .wav, .ogg or .mp3.</p><dl><div data-n="audio.clip"><dt><span class="o">audio.</span>clip</dt><dd>The sound's name.</dd></div><div data-n="audio.volume"><dt><span class="o">audio.</span>volume</dt><dd>0 to 1.</dd></div><div data-n="audio.pitch"><dt><span class="o">audio.</span>pitch</dt><dd>Speed. 1 is normal.</dd></div><div data-n="audio.mute"><dt><span class="o">audio.</span>mute</dt><dd>Silence it.</dd></div><div data-n="audio.islooping"><dt><span class="o">audio.</span>isLooping</dt><dd>Play it over and over?</dd></div><div data-n="audio.playonawake"><dt><span class="o">audio.</span>playOnAwake</dt><dd>Start by itself?</dd></div><div data-n="audio.isplaying"><dt><span class="o">audio.</span>isPlaying</dt><dd>Is it playing now?</dd></div><div data-n="audio.spatialblend"><dt><span class="o">audio.</span>spatialBlend</dt><dd>0 is the same everywhere. 1 gets quieter with distance.</dd></div><div data-n="audio.mindistance"><dt><span class="o">audio.</span>minDistance</dt><dd>Full volume inside this distance.</dd></div><div data-n="audio.maxdistance"><dt><span class="o">audio.</span>maxDistance</dt><dd>Silent outside this distance.</dd></div><div data-n="audio.play"><dt><span class="o">audio.</span>Play<span class="a">()</span></dt><dd>Start from the beginning.</dd></div><div data-n="audio.stop"><dt><span class="o">audio.</span>Stop<span class="a">()</span></dt><dd>Stop.</dd></div><div data-n="audio.pause"><dt><span class="o">audio.</span>Pause<span class="a">()</span></dt><dd>Hold it there.</dd></div><div data-n="audio.unpause"><dt><span class="o">audio.</span>UnPause<span class="a">()</span></dt><dd>Carry on.</dd></div><div data-n="audio.playoneshot"><dt><span class="o">audio.</span>PlayOneShot<span class="a">(name, volume)</span></dt><dd>Play a sound over the top. The volume may be left out.</dd></div></dl></section><section class="api" id="audiosource-anywhere"><h3>AudioSource (anywhere)</h3><p>No object needed.</p><dl><div data-n="audiosource.playclipatpoint"><dt><span class="o">AudioSource.</span>PlayClipAtPoint<span class="a">(name, position, volume)</span></dt><dd>Play a sound at a place in the world.</dd></div></dl></section><section class="api" id="scenemanager"><h3>SceneManager</h3><p>Move between scenes.</p><dl><div data-n="scenemanager.loadscene"><dt><span class="o">SceneManager.</span>LoadScene<span class="a">(scene)</span></dt><dd>By name, or by its number in Build Settings. Happens at the end of the frame.</dd></div><div data-n="scenemanager.reloadscene"><dt><span class="o">SceneManager.</span>ReloadScene<span class="a">()</span></dt><dd>Start this scene again.</dd></div><div data-n="scenemanager.getactivescene"><dt><span class="o">SceneManager.</span>GetActiveScene<span class="a">()</span></dt><dd>The scene's name and buildIndex.</dd></div><div data-n="scenemanager.scenecountinbuildsettings"><dt><span class="o">SceneManager.</span>sceneCountInBuildSettings</dt><dd>How many scenes the game has.</dd></div></dl></section><section class="api" id="application"><h3>Application</h3><p>The game itself.</p><dl><div data-n="application.quit"><dt><span class="o">Application.</span>Quit<span class="a">()</span></dt><dd>Close the game. In the editor, stop playing.</dd></div><div data-n="application.openurl"><dt><span class="o">Application.</span>OpenURL<span class="a">(address)</span></dt><dd>Open a web page in the browser.</dd></div><div data-n="application.iseditor"><dt><span class="o">Application.</span>isEditor</dt><dd>Is it running inside Forge3D?</dd></div><div data-n="application.isplaying"><dt><span class="o">Application.</span>isPlaying</dt><dd>Always true in scripts.</dd></div><div data-n="application.platform"><dt><span class="o">Application.</span>platform</dt><dd>&quot;LinuxPlayer&quot;, &quot;WindowsPlayer&quot;, &quot;LinuxEditor&quot; or &quot;WindowsEditor&quot;.</dd></div><div data-n="application.productname"><dt><span class="o">Application.</span>productName</dt><dd>The game's name.</dd></div><div data-n="application.companyname"><dt><span class="o">Application.</span>companyName</dt><dd>From Build Settings.</dd></div><div data-n="application.version"><dt><span class="o">Application.</span>version</dt><dd>From Build Settings.</dd></div><div data-n="application.persistentdatapath"><dt><span class="o">Application.</span>persistentDataPath</dt><dd>The folder for saved files.</dd></div></dl></section><section class="api" id="playerprefs"><h3>PlayerPrefs</h3><p>Small values that are still there next time. Saved when the game closes.</p><dl><div data-n="playerprefs.setint"><dt><span class="o">PlayerPrefs.</span>SetInt<span class="a">(key, value)</span></dt><dd>Remember a whole number.</dd></div><div data-n="playerprefs.setfloat"><dt><span class="o">PlayerPrefs.</span>SetFloat<span class="a">(key, value)</span></dt><dd>Remember a number.</dd></div><div data-n="playerprefs.setstring"><dt><span class="o">PlayerPrefs.</span>SetString<span class="a">(key, value)</span></dt><dd>Remember text.</dd></div><div data-n="playerprefs.getint"><dt><span class="o">PlayerPrefs.</span>GetInt<span class="a">(key, otherwise)</span></dt><dd>Read it back. <code>otherwise</code> is used if it isn't there, and may be left out.</dd></div><div data-n="playerprefs.getfloat"><dt><span class="o">PlayerPrefs.</span>GetFloat<span class="a">(key, otherwise)</span></dt><dd>Read it back.</dd></div><div data-n="playerprefs.getstring"><dt><span class="o">PlayerPrefs.</span>GetString<span class="a">(key, otherwise)</span></dt><dd>Read it back.</dd></div><div data-n="playerprefs.haskey"><dt><span class="o">PlayerPrefs.</span>HasKey<span class="a">(key)</span></dt><dd>Is it there?</dd></div><div data-n="playerprefs.deletekey"><dt><span class="o">PlayerPrefs.</span>DeleteKey<span class="a">(key)</span></dt><dd>Forget one.</dd></div><div data-n="playerprefs.deleteall"><dt><span class="o">PlayerPrefs.</span>DeleteAll<span class="a">()</span></dt><dd>Forget everything.</dd></div><div data-n="playerprefs.save"><dt><span class="o">PlayerPrefs.</span>Save<span class="a">()</span></dt><dd>Save now.</dd></div></dl></section><section class="api" id="time"><h3>Time</h3><p>Clocks, in seconds.</p><dl><div data-n="time.deltatime"><dt><span class="o">Time.</span>deltaTime</dt><dd>Since the last frame. Multiply movement by it.</dd></div><div data-n="time.time"><dt><span class="o">Time.</span>time</dt><dd>Since the game began.</dd></div><div data-n="time.timescale"><dt><span class="o">Time.</span>timeScale</dt><dd>1 is normal, 0.5 is slow motion, 0 stops the game. Can be set.</dd></div><div data-n="time.unscaleddeltatime"><dt><span class="o">Time.</span>unscaledDeltaTime</dt><dd>Like deltaTime, but ignores timeScale.</dd></div><div data-n="time.unscaledtime"><dt><span class="o">Time.</span>unscaledTime</dt><dd>Like time, but ignores timeScale.</dd></div><div data-n="time.realtimesincestartup"><dt><span class="o">Time.</span>realtimeSinceStartup</dt><dd>The same as unscaledTime.</dd></div><div data-n="time.timesincelevelload"><dt><span class="o">Time.</span>timeSinceLevelLoad</dt><dd>Since this scene began.</dd></div><div data-n="time.fixeddeltatime"><dt><span class="o">Time.</span>fixedDeltaTime</dt><dd>Between physics steps: 0.02.</dd></div><div data-n="time.framecount"><dt><span class="o">Time.</span>frameCount</dt><dd>How many frames so far.</dd></div></dl></section><section class="api" id="debug"><h3>Debug</h3><p>Find out what is going on. In editor only, except the Log functions.</p><dl><div data-n="debug.log"><dt><span class="o">Debug.</span>Log<span class="a">(value)</span></dt><dd>Write to the Console.</dd></div><div data-n="debug.logwarning"><dt><span class="o">Debug.</span>LogWarning<span class="a">(value)</span></dt><dd>In yellow.</dd></div><div data-n="debug.logerror"><dt><span class="o">Debug.</span>LogError<span class="a">(value)</span></dt><dd>In red.</dd></div><div data-n="debug.assert"><dt><span class="o">Debug.</span>Assert<span class="a">(ok, message)</span></dt><dd>An error if <code>ok</code> is false.</dd></div><div data-n="debug.watch"><dt><span class="o">Debug.</span>Watch<span class="a">(name, value)</span></dt><dd>Show a live value in the Debug tab.</dd></div><div data-n="debug.break"><dt><span class="o">Debug.</span>Break<span class="a">()</span></dt><dd>Pause the game.</dd></div><div data-n="debug.drawline"><dt><span class="o">Debug.</span>DrawLine<span class="a">(a, b, color, seconds)</span></dt><dd>A line in the world. Colour and seconds may be left out.</dd></div><div data-n="debug.drawray"><dt><span class="o">Debug.</span>DrawRay<span class="a">(start, direction, color, seconds)</span></dt><dd>A line from a point.</dd></div><div data-n="debug.drawsphere"><dt><span class="o">Debug.</span>DrawSphere<span class="a">(center, radius, color, seconds)</span></dt><dd>A wire sphere.</dd></div><div data-n="debug.drawbox"><dt><span class="o">Debug.</span>DrawBox<span class="a">(center, size, color, seconds)</span></dt><dd>A wire box.</dd></div></dl></section><section class="api" id="mathf"><h3>Mathf</h3><p>Numbers. Angles for Sin and friends are in radians.</p><dl><div data-n="mathf.pi"><dt><span class="o">Mathf.</span>PI</dt><dd>3.14159…</dd></div><div data-n="mathf.deg2rad"><dt><span class="o">Mathf.</span>Deg2Rad</dt><dd>Multiply degrees by this to get radians.</dd></div><div data-n="mathf.rad2deg"><dt><span class="o">Mathf.</span>Rad2Deg</dt><dd>Multiply radians by this to get degrees.</dd></div><div data-n="mathf.infinity"><dt><span class="o">Mathf.</span>Infinity</dt><dd>Larger than any number.</dd></div><div data-n="mathf.negativeinfinity"><dt><span class="o">Mathf.</span>NegativeInfinity</dt><dd>Smaller than any number.</dd></div><div data-n="mathf.epsilon"><dt><span class="o">Mathf.</span>Epsilon</dt><dd>A very small number.</dd></div><div data-n="mathf.abs"><dt><span class="o">Mathf.</span>Abs<span class="a">(x)</span></dt><dd>Without the minus sign.</dd></div><div data-n="mathf.sign"><dt><span class="o">Mathf.</span>Sign<span class="a">(x)</span></dt><dd>1 or -1.</dd></div><div data-n="mathf.min"><dt><span class="o">Mathf.</span>Min<span class="a">(a, b)</span></dt><dd>The smaller.</dd></div><div data-n="mathf.max"><dt><span class="o">Mathf.</span>Max<span class="a">(a, b)</span></dt><dd>The larger.</dd></div><div data-n="mathf.clamp"><dt><span class="o">Mathf.</span>Clamp<span class="a">(x, low, high)</span></dt><dd>Keep it in between.</dd></div><div data-n="mathf.clamp01"><dt><span class="o">Mathf.</span>Clamp01<span class="a">(x)</span></dt><dd>Keep it between 0 and 1.</dd></div><div data-n="mathf.floor"><dt><span class="o">Mathf.</span>Floor<span class="a">(x)</span></dt><dd>Round down.</dd></div><div data-n="mathf.ceil"><dt><span class="o">Mathf.</span>Ceil<span class="a">(x)</span></dt><dd>Round up.</dd></div><div data-n="mathf.round"><dt><span class="o">Mathf.</span>Round<span class="a">(x)</span></dt><dd>Round. Halves go to the even number.</dd></div><div data-n="mathf.floortoint"><dt><span class="o">Mathf.</span>FloorToInt<span class="a">(x)</span></dt><dd>Round down to a whole number.</dd></div><div data-n="mathf.ceiltoint"><dt><span class="o">Mathf.</span>CeilToInt<span class="a">(x)</span></dt><dd>Round up to a whole number.</dd></div><div data-n="mathf.roundtoint"><dt><span class="o">Mathf.</span>RoundToInt<span class="a">(x)</span></dt><dd>Round to a whole number.</dd></div><div data-n="mathf.sqrt"><dt><span class="o">Mathf.</span>Sqrt<span class="a">(x)</span></dt><dd>Square root.</dd></div><div data-n="mathf.pow"><dt><span class="o">Mathf.</span>Pow<span class="a">(x, power)</span></dt><dd>x to a power.</dd></div><div data-n="mathf.exp"><dt><span class="o">Mathf.</span>Exp<span class="a">(x)</span></dt><dd>e to a power.</dd></div><div data-n="mathf.log"><dt><span class="o">Mathf.</span>Log<span class="a">(x, base)</span></dt><dd>Logarithm. Natural if the base is left out.</dd></div><div data-n="mathf.log10"><dt><span class="o">Mathf.</span>Log10<span class="a">(x)</span></dt><dd>Logarithm with base 10.</dd></div><div data-n="mathf.sin"><dt><span class="o">Mathf.</span>Sin<span class="a">(x)</span></dt><dd>Sine.</dd></div><div data-n="mathf.cos"><dt><span class="o">Mathf.</span>Cos<span class="a">(x)</span></dt><dd>Cosine.</dd></div><div data-n="mathf.tan"><dt><span class="o">Mathf.</span>Tan<span class="a">(x)</span></dt><dd>Tangent.</dd></div><div data-n="mathf.asin"><dt><span class="o">Mathf.</span>Asin<span class="a">(x)</span></dt><dd>Arc sine.</dd></div><div data-n="mathf.acos"><dt><span class="o">Mathf.</span>Acos<span class="a">(x)</span></dt><dd>Arc cosine.</dd></div><div data-n="mathf.atan"><dt><span class="o">Mathf.</span>Atan<span class="a">(x)</span></dt><dd>Arc tangent.</dd></div><div data-n="mathf.atan2"><dt><span class="o">Mathf.</span>Atan2<span class="a">(y, x)</span></dt><dd>The angle of a direction.</dd></div><div data-n="mathf.lerp"><dt><span class="o">Mathf.</span>Lerp<span class="a">(a, b, t)</span></dt><dd>Between a and b. t goes from 0 to 1.</dd></div><div data-n="mathf.lerpunclamped"><dt><span class="o">Mathf.</span>LerpUnclamped<span class="a">(a, b, t)</span></dt><dd>The same, with no limit on t.</dd></div><div data-n="mathf.inverselerp"><dt><span class="o">Mathf.</span>InverseLerp<span class="a">(a, b, x)</span></dt><dd>How far x is from a to b.</dd></div><div data-n="mathf.lerpangle"><dt><span class="o">Mathf.</span>LerpAngle<span class="a">(a, b, t)</span></dt><dd>Lerp for degrees, the short way round.</dd></div><div data-n="mathf.movetowards"><dt><span class="o">Mathf.</span>MoveTowards<span class="a">(x, target, step)</span></dt><dd>Closer by at most one step.</dd></div><div data-n="mathf.movetowardsangle"><dt><span class="o">Mathf.</span>MoveTowardsAngle<span class="a">(x, target, step)</span></dt><dd>The same for degrees.</dd></div><div data-n="mathf.deltaangle"><dt><span class="o">Mathf.</span>DeltaAngle<span class="a">(a, b)</span></dt><dd>The shortest turn from a to b.</dd></div><div data-n="mathf.smoothstep"><dt><span class="o">Mathf.</span>SmoothStep<span class="a">(a, b, t)</span></dt><dd>Lerp that starts and ends gently.</dd></div><div data-n="mathf.smoothdamp"><dt><span class="o">Mathf.</span>SmoothDamp<span class="a">(x, target, velocity, time)</span></dt><dd>Gives the next value and velocity. Keep the velocity for the next frame.</dd></div><div data-n="mathf.repeat"><dt><span class="o">Mathf.</span>Repeat<span class="a">(x, length)</span></dt><dd>Wrap round after length.</dd></div><div data-n="mathf.pingpong"><dt><span class="o">Mathf.</span>PingPong<span class="a">(x, length)</span></dt><dd>Go up to length and back.</dd></div><div data-n="mathf.perlinnoise"><dt><span class="o">Mathf.</span>PerlinNoise<span class="a">(x, y)</span></dt><dd>Smooth random numbers from 0 to 1.</dd></div><div data-n="mathf.approximately"><dt><span class="o">Mathf.</span>Approximately<span class="a">(a, b)</span></dt><dd>Almost equal?</dd></div></dl></section><section class="api" id="random"><h3>Random</h3><p>Chance.</p><dl><div data-n="random.value"><dt><span class="o">Random.</span>value</dt><dd>0 to 1.</dd></div><div data-n="random.range"><dt><span class="o">Random.</span>Range<span class="a">(low, high)</span></dt><dd>Between two numbers. With whole numbers, high is never picked.</dd></div><div data-n="random.insideunitsphere"><dt><span class="o">Random.</span>insideUnitSphere</dt><dd>A point inside a ball of radius 1.</dd></div><div data-n="random.onunitsphere"><dt><span class="o">Random.</span>onUnitSphere</dt><dd>A point on its surface.</dd></div><div data-n="random.insideunitcircle"><dt><span class="o">Random.</span>insideUnitCircle</dt><dd>A point in a flat circle (x and y).</dd></div><div data-n="random.rotation"><dt><span class="o">Random.</span>rotation</dt><dd>Any rotation.</dd></div><div data-n="random.colorhsv"><dt><span class="o">Random.</span>ColorHSV<span class="a">()</span></dt><dd>Any colour.</dd></div><div data-n="random.initstate"><dt><span class="o">Random.</span>InitState<span class="a">(seed)</span></dt><dd>Get the same numbers every time.</dd></div></dl></section><section class="api" id="a-vector"><h3>A vector</h3><p>What positions, directions and colours are made of. Use + - * / and ==.</p><dl><div data-n="x"><dt><span class="o"></span>x</dt><dd>The first part. r for colours.</dd></div><div data-n="y"><dt><span class="o"></span>y</dt><dd>The second part. g for colours.</dd></div><div data-n="z"><dt><span class="o"></span>z</dt><dd>The third part. b for colours.</dd></div><div data-n="magnitude"><dt><span class="o"></span>magnitude</dt><dd>Its length.</dd></div><div data-n="sqrmagnitude"><dt><span class="o"></span>sqrMagnitude</dt><dd>Its length squared, which is faster.</dd></div><div data-n="normalized"><dt><span class="o"></span>normalized</dt><dd>The same direction with length 1.</dd></div><div data-n="normalize"><dt><span class="o"></span>Normalize<span class="a">()</span></dt><dd>Make its length 1.</dd></div><div data-n="set"><dt><span class="o"></span>Set<span class="a">(x, y, z)</span></dt><dd>Change all three.</dd></div></dl></section><section class="api" id="vector3"><h3>Vector3</h3><p>Work with vectors.</p><dl><div data-n="vector3.zero"><dt><span class="o">Vector3.</span>zero</dt><dd>(0, 0, 0)</dd></div><div data-n="vector3.one"><dt><span class="o">Vector3.</span>one</dt><dd>(1, 1, 1)</dd></div><div data-n="vector3.up"><dt><span class="o">Vector3.</span>up</dt><dd>(0, 1, 0)</dd></div><div data-n="vector3.down"><dt><span class="o">Vector3.</span>down</dt><dd>(0, -1, 0)</dd></div><div data-n="vector3.right"><dt><span class="o">Vector3.</span>right</dt><dd>(1, 0, 0)</dd></div><div data-n="vector3.left"><dt><span class="o">Vector3.</span>left</dt><dd>(-1, 0, 0)</dd></div><div data-n="vector3.forward"><dt><span class="o">Vector3.</span>forward</dt><dd>(0, 0, 1)</dd></div><div data-n="vector3.back"><dt><span class="o">Vector3.</span>back</dt><dd>(0, 0, -1)</dd></div><div data-n="vector3.distance"><dt><span class="o">Vector3.</span>Distance<span class="a">(a, b)</span></dt><dd>How far apart.</dd></div><div data-n="vector3.dot"><dt><span class="o">Vector3.</span>Dot<span class="a">(a, b)</span></dt><dd>1 if they point the same way, 0 if sideways, -1 if opposite (for length 1).</dd></div><div data-n="vector3.cross"><dt><span class="o">Vector3.</span>Cross<span class="a">(a, b)</span></dt><dd>A direction at right angles to both.</dd></div><div data-n="vector3.angle"><dt><span class="o">Vector3.</span>Angle<span class="a">(a, b)</span></dt><dd>Degrees between them.</dd></div><div data-n="vector3.signedangle"><dt><span class="o">Vector3.</span>SignedAngle<span class="a">(a, b, axis)</span></dt><dd>Degrees, with a sign for the side.</dd></div><div data-n="vector3.lerp"><dt><span class="o">Vector3.</span>Lerp<span class="a">(a, b, t)</span></dt><dd>Between a and b.</dd></div><div data-n="vector3.lerpunclamped"><dt><span class="o">Vector3.</span>LerpUnclamped<span class="a">(a, b, t)</span></dt><dd>With no limit on t.</dd></div><div data-n="vector3.slerp"><dt><span class="o">Vector3.</span>Slerp<span class="a">(a, b, t)</span></dt><dd>Between two directions, along an arc.</dd></div><div data-n="vector3.movetowards"><dt><span class="o">Vector3.</span>MoveTowards<span class="a">(a, b, step)</span></dt><dd>Closer by at most one step.</dd></div><div data-n="vector3.rotatetowards"><dt><span class="o">Vector3.</span>RotateTowards<span class="a">(a, b, radians, length)</span></dt><dd>Turn one direction towards another.</dd></div><div data-n="vector3.smoothdamp"><dt><span class="o">Vector3.</span>SmoothDamp<span class="a">(a, b, velocity, time)</span></dt><dd>Gives the next value and velocity.</dd></div><div data-n="vector3.reflect"><dt><span class="o">Vector3.</span>Reflect<span class="a">(direction, normal)</span></dt><dd>Bounce off a surface.</dd></div><div data-n="vector3.project"><dt><span class="o">Vector3.</span>Project<span class="a">(a, b)</span></dt><dd>The part of a along b.</dd></div><div data-n="vector3.projectonplane"><dt><span class="o">Vector3.</span>ProjectOnPlane<span class="a">(a, normal)</span></dt><dd>The part of a along a surface.</dd></div><div data-n="vector3.clampmagnitude"><dt><span class="o">Vector3.</span>ClampMagnitude<span class="a">(v, length)</span></dt><dd>Make it no longer than this.</dd></div><div data-n="vector3.scale"><dt><span class="o">Vector3.</span>Scale<span class="a">(a, b)</span></dt><dd>Multiply part by part.</dd></div><div data-n="vector3.min"><dt><span class="o">Vector3.</span>Min<span class="a">(a, b)</span></dt><dd>The smaller of each part.</dd></div><div data-n="vector3.max"><dt><span class="o">Vector3.</span>Max<span class="a">(a, b)</span></dt><dd>The larger of each part.</dd></div><div data-n="vector3.normalize"><dt><span class="o">Vector3.</span>Normalize<span class="a">(v)</span></dt><dd>The same direction with length 1.</dd></div></dl></section><section class="api" id="a-rotation"><h3>A rotation</h3><p>Multiply two to combine them. Multiply by a vector to turn it.</p><dl><div data-n="eulerangles"><dt><span class="o"></span>eulerAngles</dt><dd>The same rotation in degrees.</dd></div><div data-n="normalized"><dt><span class="o"></span>normalized</dt><dd>A tidied-up copy.</dd></div><div data-n="w"><dt><span class="o"></span>w</dt><dd>The fourth part. There are also x, y and z.</dd></div></dl></section><section class="api" id="quaternion"><h3>Quaternion</h3><p>Work with rotations.</p><dl><div data-n="quaternion.identity"><dt><span class="o">Quaternion.</span>identity</dt><dd>No rotation.</dd></div><div data-n="quaternion.euler"><dt><span class="o">Quaternion.</span>Euler<span class="a">(x, y, z)</span></dt><dd>From degrees. Also takes a vector.</dd></div><div data-n="quaternion.angleaxis"><dt><span class="o">Quaternion.</span>AngleAxis<span class="a">(degrees, axis)</span></dt><dd>A turn around an axis.</dd></div><div data-n="quaternion.lookrotation"><dt><span class="o">Quaternion.</span>LookRotation<span class="a">(forward, up)</span></dt><dd>Face a direction. <code>up</code> may be left out.</dd></div><div data-n="quaternion.fromtorotation"><dt><span class="o">Quaternion.</span>FromToRotation<span class="a">(a, b)</span></dt><dd>The turn from one direction to another.</dd></div><div data-n="quaternion.slerp"><dt><span class="o">Quaternion.</span>Slerp<span class="a">(a, b, t)</span></dt><dd>Between two rotations.</dd></div><div data-n="quaternion.lerp"><dt><span class="o">Quaternion.</span>Lerp<span class="a">(a, b, t)</span></dt><dd>The same, faster and less even.</dd></div><div data-n="quaternion.rotatetowards"><dt><span class="o">Quaternion.</span>RotateTowards<span class="a">(a, b, degrees)</span></dt><dd>Closer by at most this many degrees.</dd></div><div data-n="quaternion.inverse"><dt><span class="o">Quaternion.</span>Inverse<span class="a">(q)</span></dt><dd>The opposite turn.</dd></div><div data-n="quaternion.angle"><dt><span class="o">Quaternion.</span>Angle<span class="a">(a, b)</span></dt><dd>Degrees between them.</dd></div><div data-n="quaternion.dot"><dt><span class="o">Quaternion.</span>Dot<span class="a">(a, b)</span></dt><dd>1 if they are the same.</dd></div></dl></section><section class="api" id="color"><h3>Color</h3><p>Ready-made colours and mixing.</p><dl><div data-n="color.white"><dt><span class="o">Color.</span>white</dt><dd>(1, 1, 1)</dd></div><div data-n="color.black"><dt><span class="o">Color.</span>black</dt><dd>(0, 0, 0)</dd></div><div data-n="color.gray"><dt><span class="o">Color.</span>gray</dt><dd>(0.5, 0.5, 0.5)</dd></div><div data-n="color.red"><dt><span class="o">Color.</span>red</dt><dd>(1, 0, 0)</dd></div><div data-n="color.green"><dt><span class="o">Color.</span>green</dt><dd>(0, 1, 0)</dd></div><div data-n="color.blue"><dt><span class="o">Color.</span>blue</dt><dd>(0, 0, 1)</dd></div><div data-n="color.yellow"><dt><span class="o">Color.</span>yellow</dt><dd>(1, 0.92, 0.016)</dd></div><div data-n="color.cyan"><dt><span class="o">Color.</span>cyan</dt><dd>(0, 1, 1)</dd></div><div data-n="color.magenta"><dt><span class="o">Color.</span>magenta</dt><dd>(1, 0, 1)</dd></div><div data-n="color.orange"><dt><span class="o">Color.</span>orange</dt><dd>(1, 0.4, 0)</dd></div><div data-n="color.lerp"><dt><span class="o">Color.</span>Lerp<span class="a">(a, b, t)</span></dt><dd>Mix two colours.</dd></div><div data-n="color.hsvtorgb"><dt><span class="o">Color.</span>HSVToRGB<span class="a">(h, s, v)</span></dt><dd>From hue, saturation and value, each 0 to 1.</dd></div></dl></section></div>
-<p id="none" hidden>Nothing has that name. Try part of a word, such as <code>force</code>.</p>
-</main></div>
 <script>
-{
-const q=document.getElementById('find'),out=document.getElementById('count'),all=[...document.querySelectorAll('.api')],total=out.textContent,man=document.getElementById('manual'),none=document.getElementById('none');
-const run=()=>{const w=q.value.trim().toLowerCase();let n=0;man.hidden=!!w;
-for(const s of all){let k=0;const own=w&&s.querySelector('h3').textContent.toLowerCase().includes(w);for(const d of s.querySelectorAll('dl>div')){const hit=!w||own||d.dataset.n.includes(w)||d.querySelector('dd').textContent.toLowerCase().includes(w);d.hidden=!hit;k+=hit}
-s.hidden=!k;n+=k}
-none.hidden=n>0;out.textContent=w?n+(n===1?' match':' matches'):total};
-q.addEventListener('input',run);
-document.addEventListener('click',e=>{if(e.target.closest('nav a')&&q.value){q.value='';run()}});
-document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}});
-if(matchMedia('(max-width:820px)').matches)document.getElementById('toc').open=false;
-}
+  {
+    const q = document.getElementById('find'),
+      out = document.getElementById('count'),
+      all = [...document.querySelectorAll('.api')],
+      total = out.textContent,
+      man = document.getElementById('manual'),
+      none = document.getElementById('none');
+    const run = () => {
+      const w = q.value.trim().toLowerCase();
+      let n = 0;
+      man.hidden = !!w;
+      for (const s of all) {
+        let k = 0;
+        const own = w && s.querySelector('h3').textContent.toLowerCase().includes(w);
+        for (const d of s.querySelectorAll('dl>div')) {
+          const hit =
+            !w ||
+            own ||
+            d.dataset.n.includes(w) ||
+            d.querySelector('dd').textContent.toLowerCase().includes(w);
+          d.hidden = !hit;
+          k += hit;
+        }
+        s.hidden = !k;
+        n += k;
+      }
+      none.hidden = n > 0;
+      out.textContent = w ? n + (n === 1 ? ' match' : ' matches') : total;
+    };
+    q.addEventListener('input', run);
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('nav a') && q.value) {
+        q.value = '';
+        run();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement !== q) {
+        e.preventDefault();
+        q.focus();
+      }
+    });
+    if (matchMedia('(max-width:820px)').matches) document.getElementById('toc').open = false;
+  }
 </script>
 
 </body></html>
