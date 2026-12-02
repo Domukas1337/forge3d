@@ -2,6 +2,7 @@
 name = "forge3d"
 version = "0.1.0"
 edition = "2021"
+license = "MIT"
 
 [dependencies]
 eframe = { version = "0.31", default-features = false, features = ["wgpu", "wayland", "x11", "default_fonts"] }

@@ -7,6 +7,9 @@ A small Unity-style 3D engine and editor, written in Rust.
 This opens the start window. Pick a project, make a new one, or open a project's folder.
 To skip the window: `cargo run --release -- path/to/project`.
 
+> **Documentation:** there is a full manual with every scripting function. In the editor, open
+> Help > Documentation, or download this project and open `docs/index.html` in your browser.
+
 ## Projects
 
 The engine and your games are kept apart. This folder is the engine. A project is any other folder with a
@@ -97,3 +100,7 @@ breakpoints in `.rhai` files. Conditional breakpoints and logpoints work too. "A
 pressing Play. To work on the engine itself, open this folder instead. "Debug the engine (Rust)" needs the CodeLLDB extension.
 
 The editor listens on port 7707, reachable from this computer only.
+
+## License
+
+[MIT](LICENSE)
