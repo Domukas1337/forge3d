@@ -1,4 +1,5 @@
 //! A terminal: green text on black, one fixed-width font, square corners.
+
 use eframe::egui::{self, Color32, CornerRadius, Stroke};
 
 pub const PANEL: Color32 = Color32::from_rgb(0x08, 0x0C, 0x0A);
@@ -42,8 +43,10 @@ pub fn apply(ctx: &egui::Context) {
         v.menu_corner_radius = CornerRadius::ZERO;
         v.collapsing_header_frame = false;
         for (w, bg, line, fg) in [
-            (&mut v.widgets.inactive, BUTTON, LINE, TEXT), (&mut v.widgets.hovered, HOVER, BRIGHT, BRIGHT),
-            (&mut v.widgets.active, SELECT, BRIGHT, Color32::WHITE), (&mut v.widgets.open, HOVER, BRIGHT, BRIGHT),
+            (&mut v.widgets.inactive, BUTTON, LINE, TEXT),
+            (&mut v.widgets.hovered, HOVER, BRIGHT, BRIGHT),
+            (&mut v.widgets.active, SELECT, BRIGHT, Color32::WHITE),
+            (&mut v.widgets.open, HOVER, BRIGHT, BRIGHT),
         ] {
             w.bg_fill = bg;
             w.weak_bg_fill = bg;
@@ -61,10 +64,15 @@ pub fn apply(ctx: &egui::Context) {
         s.spacing.button_padding = egui::vec2(6.0, 2.0);
         s.spacing.interact_size.y = 19.0;
         for (k, f) in s.text_styles.iter_mut() {
-            f.size = match k { egui::TextStyle::Heading => 14.0, egui::TextStyle::Small => 10.0, _ => 12.0 };
+            f.size = match k {
+                egui::TextStyle::Heading => 14.0,
+                egui::TextStyle::Small => 10.0,
+                _ => 12.0,
+            };
         }
     });
 }
+
 pub fn dock(style: &egui::Style) -> egui_dock::Style {
     let mut d = egui_dock::Style::from_egui(style);
     d.separator.width = 3.0;
@@ -81,8 +89,13 @@ pub fn dock(style: &egui::Style) -> egui_dock::Style {
     t.tab_body.stroke = Stroke::NONE;
     t.tab_body.corner_radius = CornerRadius::ZERO;
     for (s, bg, fg) in [
-        (&mut t.active, PANEL, TEXT), (&mut t.focused, PANEL, BRIGHT), (&mut t.inactive, DARK, DIM), (&mut t.hovered, HOVER, BRIGHT),
-        (&mut t.active_with_kb_focus, PANEL, BRIGHT), (&mut t.focused_with_kb_focus, PANEL, BRIGHT), (&mut t.inactive_with_kb_focus, DARK, TEXT),
+        (&mut t.active, PANEL, TEXT),
+        (&mut t.focused, PANEL, BRIGHT),
+        (&mut t.inactive, DARK, DIM),
+        (&mut t.hovered, HOVER, BRIGHT),
+        (&mut t.active_with_kb_focus, PANEL, BRIGHT),
+        (&mut t.focused_with_kb_focus, PANEL, BRIGHT),
+        (&mut t.inactive_with_kb_focus, DARK, TEXT),
     ] {
         s.bg_fill = bg;
         s.text_color = fg;
