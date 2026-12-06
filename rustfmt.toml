@@ -1,0 +1,3 @@
+# `cargo fmt` lays the code out the same way for everyone. Run it before committing.
+max_width = 120
+use_field_init_shorthand = true

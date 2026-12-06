@@ -1,8 +1,13 @@
+// Every shader the renderer uses: lit meshes and particles, their shadows, the sky, the grid and the selection outline.
+// Colours are in linear space; the render target turns them into sRGB.
+
 struct Light { pos: vec4f, dir: vec4f, color: vec4f, spot: vec4f }
 struct Globals {
     vp: mat4x4f, inv_vp: mat4x4f, shadow_vp: mat4x4f,
     cam: vec4f,
-    sky: vec4f, horizon: vec4f, ground: vec4f,
+    sky: vec4f,       // sky colour, exposure
+    horizon: vec4f,   // horizon colour, 1 = tone mapping on
+    ground: vec4f,    // ground colour, which light is the sun (index + 1, 0 = none)
     misc: vec4f,      // light count, ambient, outline width (NDC), aspect
     fog: vec4f,       // colour, density
     lights: array<Light, 32>,
@@ -32,38 +37,108 @@ struct VOut { @builtin(position) clip: vec4f, @location(0) world: vec3f, @locati
     return g.shadow_vp * objects[id].model * vec4f(p, 1.0);
 }
 
+// ---- Sky and sun ----
+
+fn has_sun() -> bool { return g.ground.w > 0.5; }
+fn sun() -> Light { return g.lights[u32(g.ground.w) - 1u]; }
+
 fn sky_color(d: vec3f) -> vec3f {
     if (d.y >= 0.0) { return mix(g.horizon.rgb, g.sky.rgb, pow(clamp(d.y, 0.0, 1.0), 0.45)); }
     return mix(g.horizon.rgb, g.ground.rgb, smoothstep(0.0, 0.12, -d.y));
 }
-fn shadow(world: vec3f, n: vec3f, l: vec3f) -> f32 {
-    let c = g.shadow_vp * vec4f(world + n * 0.04 + l * 0.02, 1.0);
-    let uv = c.xy * vec2f(0.5, -0.5) + 0.5;
-    if (any(uv <= vec2f(0.002)) || any(uv >= vec2f(0.998)) || c.z >= 1.0) { return 1.0; }
-    var s = 0.0;
-    for (var x = -1; x <= 1; x++) { for (var y = -1; y <= 1; y++) {
-        s += textureSampleCompareLevel(shadow_map, shadow_samp, uv + vec2f(f32(x), f32(y)) / 2048.0, c.z - 0.0004);
-    } }
-    return s / 9.0;
+
+// The glow around the sun, and with `disk` the sun itself. Reflections leave the disk out,
+// because the light's own highlight already draws it on shiny surfaces.
+fn sun_light(d: vec3f, disk: bool) -> vec3f {
+    if (!has_sun()) { return vec3f(0.0); }
+    let s = sun();
+    let c = max(dot(d, -s.dir.xyz), 0.0);
+    var glow = pow(c, 64.0) * 0.5 + pow(c, 6.0) * 0.06;
+    if (disk) { glow += smoothstep(0.99955, 0.9998, c) * 30.0 * smoothstep(-0.01, 0.02, d.y); }
+    return s.color.rgb * glow;
 }
+
+// Fog lit by the sun: brighter when looking towards it.
+fn fog_color(view_dir: vec3f) -> vec3f {
+    if (!has_sun()) { return g.fog.rgb; }
+    let s = sun();
+    return g.fog.rgb + s.color.rgb * pow(max(dot(view_dir, -s.dir.xyz), 0.0), 8.0) * 0.5;
+}
+
+// ---- Turning light into screen colours ----
+
+// Khronos PBR Neutral: colours stay as they were picked, only bright light is rolled off instead of clipping.
+fn tone_map(c: vec3f) -> vec3f {
+    let start = 0.76;
+    let x = min(c.r, min(c.g, c.b));
+    let offset = select(0.04, x - 6.25 * x * x, x < 0.08);
+    let col = c - offset;
+    let peak = max(col.r, max(col.g, col.b));
+    if (peak < start) { return col; }
+    let d = 1.0 - start;
+    let new_peak = 1.0 - d * d / (peak + d - start);
+    let faded = 1.0 - 1.0 / (0.15 * (peak - new_peak) + 1.0);
+    return mix(col * (new_peak / peak), vec3f(new_peak), faded);
+}
+fn finish(c: vec3f) -> vec3f {
+    let exposed = c * g.sky.w;
+    if (g.horizon.w > 0.5) { return tone_map(exposed); }
+    return exposed;
+}
+// ---- Lighting ----
+
+// How much of the sun reaches this point: 0 in full shadow, 1 in full light.
+// 25 filtered samples give soft edges; the samples near the middle count more.
+fn shadow(world: vec3f, n: vec3f, l: vec3f) -> f32 {
+    // Push the point out a little, more on surfaces that face away from the light, so they don't shadow themselves.
+    let slope = 1.0 - clamp(dot(n, l), 0.0, 1.0);
+    let c = g.shadow_vp * vec4f(world + n * (0.03 + 0.05 * slope) + l * 0.02, 1.0);
+    let uv = c.xy * vec2f(0.5, -0.5) + 0.5;
+    if (any(uv <= vec2f(0.003)) || any(uv >= vec2f(0.997)) || c.z >= 1.0) { return 1.0; }
+    var lit = 0.0;
+    var total = 0.0;
+    for (var x = -2; x <= 2; x++) {
+        for (var y = -2; y <= 2; y++) {
+            let w = 1.0 / (1.0 + f32(x * x + y * y) * 0.35);
+            let at = uv + vec2f(f32(x), f32(y)) * 0.75 / 2048.0;
+            lit += w * textureSampleCompareLevel(shadow_map, shadow_samp, at, c.z - 0.0004);
+            total += w;
+        }
+    }
+    return lit / total;
+}
+// How much light a surface reflects at this angle (Schlick). f0 is how much it reflects head-on.
 fn fresnel(c: f32, f0: vec3f) -> vec3f { return f0 + (1.0 - f0) * pow(clamp(1.0 - c, 0.0, 1.0), 5.0); }
+
+// How much of the surroundings a surface reflects, averaged over its roughness (Karis' fit of the split-sum table).
+fn env_brdf(f0: vec3f, rough: f32, nv: f32) -> vec3f {
+    let r = rough * vec4f(-1.0, -0.0275, -0.572, 0.022) + vec4f(1.0, 0.0425, 1.04, -0.04);
+    let a = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y;
+    let ab = vec2f(-1.04, 1.04) * a + r.zw;
+    return f0 * ab.x + ab.y;
+}
 
 @fragment fn fs_mesh(i: VOut) -> @location(0) vec4f {
     let ob = objects[i.id];
     let tex = textureSample(albedo, albedo_samp, i.uv);
+    let v = normalize(g.cam.xyz - i.world);
     let fog = 1.0 - exp(-pow(g.fog.w * distance(g.cam.xyz, i.world), 2.0));
+    let fog_col = fog_color(-v);
+
+    // Particles: a soft glowing dot.
     if (ob.extra.z > 0.5) {
         let soft = 1.0 - smoothstep(0.2, 1.0, length(i.uv - 0.5) * 2.0);
-        return vec4f(mix(ob.emission.rgb, g.fog.rgb, fog), soft * ob.extra.w);
+        return vec4f(finish(mix(ob.emission.rgb, fog_col, fog)), soft * ob.extra.w);
     }
+
     let n = normalize(i.normal);
-    let v = normalize(g.cam.xyz - i.world);
     let base = ob.color.rgb * tex.rgb;
     let metal = ob.color.a;
     let rough = max(1.0 - ob.emission.a, 0.05);
-    let a = rough * rough;
+    // Where the surface curves sharply within one pixel, blur the highlight so it doesn't sparkle.
+    let curve = length(fwidth(n));
+    let a = clamp(sqrt(rough * rough * rough * rough + curve * curve * 0.5), 0.0025, 1.0);
     let f0 = mix(vec3f(0.04), base, metal);
-    let diff = base * (1.0 - metal);
     let nv = max(dot(n, v), 1e-3);
     var col = ob.emission.rgb;
     for (var k = 0u; k < u32(g.misc.x); k++) {
@@ -82,20 +157,29 @@ fn fresnel(c: f32, f0: vec3f) -> vec3f { return f0 + (1.0 - f0) * pow(clamp(1.0 
         let nl = dot(n, l);
         if (nl <= 0.0 || att <= 0.0) { continue; }
         if (li.spot.z > 0.5) { att *= shadow(i.world, n, l); }
+        // Cook-Torrance: D is how many tiny facets face the light, G how many aren't hidden, F how much they reflect.
         let h = normalize(l + v);
         let nh = max(dot(n, h), 0.0);
         let dd = nh * nh * (a * a - 1.0) + 1.0;
         let D = a * a / (3.14159 * dd * dd);
         let kk = (rough + 1.0) * (rough + 1.0) / 8.0;
         let G = 1.0 / ((nv * (1.0 - kk) + kk) * (nl * (1.0 - kk) + kk) * 4.0);
-        col += (diff + D * G * fresnel(max(dot(h, v), 0.0), f0)) * li.color.rgb * nl * att;
+        let F = fresnel(max(dot(h, v), 0.0), f0);
+        // Light that is reflected isn't also scattered. Both sides use Unity's scale, where diffuse has no 1/pi.
+        let diffuse = base * (1.0 - metal) * (1.0 - F);
+        let specular = D * G * F * 3.14159;
+        col += (diffuse + specular) * li.color.rgb * nl * att;
     }
-    // Ambient light and soft sky reflections.
+
+    // Light from the sky and the ground all around.
     let amb = mix(mix(g.ground.rgb, g.horizon.rgb, 0.4), mix(g.horizon.rgb, g.sky.rgb, 0.5), n.y * 0.5 + 0.5);
+    let env = env_brdf(f0, rough, nv);
+    // Reflections of the sky, blurrier on rough surfaces. A reflection that would point into the surface is hidden.
     let r = reflect(-v, n);
-    let refl = mix(sky_color(r), amb, rough);
-    col += g.misc.y * (diff * amb + refl * fresnel(nv, f0) * (1.0 - rough * 0.8));
-    return vec4f(mix(col, g.fog.rgb, fog), ob.extra.w * tex.a);
+    let horizon = clamp(1.0 + dot(r, n), 0.0, 1.0);
+    let refl = mix(sky_color(r) + sun_light(r, false), amb, rough * rough) * horizon * horizon;
+    col += g.misc.y * (base * (1.0 - metal) * (1.0 - env) * amb + refl * env);
+    return vec4f(finish(mix(col, fog_col, fog)), ob.extra.w * tex.a);
 }
 
 struct Full { @builtin(position) clip: vec4f, @location(0) near: vec3f, @location(1) far: vec3f }
@@ -109,7 +193,10 @@ struct Full { @builtin(position) clip: vec4f, @location(0) near: vec3f, @locatio
     o.far = b.xyz / b.w;
     return o;
 }
-@fragment fn fs_sky(i: Full) -> @location(0) vec4f { return vec4f(sky_color(normalize(i.far - i.near)), 1.0); }
+@fragment fn fs_sky(i: Full) -> @location(0) vec4f {
+    let d = normalize(i.far - i.near);
+    return vec4f(finish(sky_color(d) + sun_light(d, true)), 1.0);
+}
 
 struct GOut { @location(0) color: vec4f, @builtin(frag_depth) depth: f32 }
 fn grid_lines(p: vec2f, size: f32) -> f32 {

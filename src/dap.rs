@@ -17,7 +17,9 @@ pub fn serve(dbg: Arc<Dbg>, port: u16) -> io::Result<u16> {
     std::thread::Builder::new().name("vscode".into()).spawn(move || {
         for s in l.incoming().flatten() {
             let dbg = dbg.clone();
-            std::thread::spawn(move || { let _ = session(&dbg, s); });
+            std::thread::spawn(move || {
+                let _ = session(&dbg, s);
+            });
         }
     })?;
     Ok(port)
@@ -29,10 +31,16 @@ fn read(r: &mut impl BufRead) -> io::Result<Value> {
     let mut len = None;
     for n in 0.. {
         let mut line = String::new();
-        if r.by_ref().take(256).read_line(&mut line)? == 0 { return Err(io::ErrorKind::UnexpectedEof.into()) }
+        if r.by_ref().take(256).read_line(&mut line)? == 0 {
+            return Err(io::ErrorKind::UnexpectedEof.into());
+        }
         let line = line.trim_end();
-        if line.is_empty() && n > 0 { break }
-        let v = line.strip_prefix("Content-Length:").ok_or_else(|| bad("not a debugger"))?;
+        if line.is_empty() && n > 0 {
+            break;
+        }
+        let v = line
+            .strip_prefix("Content-Length:")
+            .ok_or_else(|| bad("not a debugger"))?;
         len = v.trim().parse::<usize>().ok();
     }
     let len = len.filter(|l| *l < 4 << 20).ok_or_else(|| bad("bad length"))?;
@@ -48,15 +56,28 @@ fn session(dbg: &Dbg, stream: TcpStream) -> io::Result<()> {
         for (i, mut m) in rx.into_iter().enumerate() {
             m["seq"] = json!(i + 1);
             let text = m.to_string();
-            if write!(out, "Content-Length: {}\r\n\r\n{text}", text.len()).is_err() { break }
+            if write!(out, "Content-Length: {}\r\n\r\n{text}", text.len()).is_err() {
+                break;
+            }
         }
         let _ = out.shutdown(std::net::Shutdown::Both);
     });
-    let mut s = Session { dbg, tx, plays: false, ours: false, vars: vec![], shown: None };
+    let mut s = Session {
+        dbg,
+        tx,
+        plays: false,
+        ours: false,
+        vars: vec![],
+        shown: None,
+    };
     let mut r = BufReader::new(stream);
     while let Ok(m) = read(&mut r) {
-        if m["type"] != "request" { continue }
-        if !s.request(&m) { break }
+        if m["type"] != "request" {
+            continue;
+        }
+        if !s.request(&m) {
+            break;
+        }
     }
     s.close();
     Ok(())
@@ -73,20 +94,28 @@ struct Session<'a> {
     shown: Option<Arc<Stop>>,
 }
 impl Session<'_> {
-    fn event(&self, name: &str, body: Value) { let _ = self.tx.send(json!({"type": "event", "event": name, "body": body})); }
+    fn event(&self, name: &str, body: Value) {
+        let _ = self.tx.send(json!({"type": "event", "event": name, "body": body}));
+    }
     fn close(&mut self) {
-        if !std::mem::take(&mut self.ours) { return }
+        if !std::mem::take(&mut self.ours) {
+            return;
+        }
         {
             let mut s = self.dbg.lock();
             s.client = None;
             s.remote.clear();
-            if self.plays { s.controls.push(Control::Stop) }
+            if self.plays {
+                s.controls.push(Control::Stop)
+            }
         }
         self.dbg.go(Step::Run);
         self.dbg.wake();
     }
     fn unfold(&mut self, v: Vec<Var>) -> usize {
-        if v.is_empty() { return 0 }
+        if v.is_empty() {
+            return 0;
+        }
         self.vars.push(v);
         self.vars.len()
     }
@@ -108,18 +137,27 @@ impl Session<'_> {
         let a = &m["arguments"];
         let result = self.run(cmd, a);
         let mut reply = json!({"type": "response", "request_seq": m["seq"], "command": cmd, "success": result.is_ok()});
-        match result { Ok(b) => reply["body"] = b, Err(e) => reply["message"] = json!(e) }
+        match result {
+            Ok(b) => reply["body"] = b,
+            Err(e) => reply["message"] = json!(e),
+        }
         let ok = reply["success"] == true;
         let _ = self.tx.send(reply);
         // Things that must come after the reply.
         match cmd {
             "attach" | "launch" if ok => self.event("initialized", json!({})),
-            "configurationDone" if ok && self.plays => { self.dbg.lock().controls.push(Control::Play); self.dbg.wake() }
+            "configurationDone" if ok && self.plays => {
+                self.dbg.lock().controls.push(Control::Play);
+                self.dbg.wake()
+            }
             "continue" => self.dbg.go(Step::Run),
             "next" => self.dbg.go(Step::Over),
             "stepIn" => self.dbg.go(Step::Into),
             "stepOut" => self.dbg.go(Step::Out),
-            "terminate" => { self.close(); self.event("terminated", json!({})) }
+            "terminate" => {
+                self.close();
+                self.event("terminated", json!({}))
+            }
             "disconnect" => return false,
             _ => {}
         }
@@ -133,12 +171,18 @@ impl Session<'_> {
             }),
             "attach" | "launch" => {
                 let mut s = self.dbg.lock();
-                if s.closed { return Err("Open a project in Forge3D first".into()) }
+                if s.closed {
+                    return Err("Open a project in Forge3D first".into());
+                }
                 if let Some(want) = a["project"].as_str() {
                     let real = |p: &std::path::Path| std::fs::canonicalize(p).ok();
-                    if real(want.as_ref()) != std::env::current_dir().ok().and_then(|d| real(&d)) { return Err("Forge3D has a different project open. Close that one first.".into()) }
+                    if real(want.as_ref()) != std::env::current_dir().ok().and_then(|d| real(&d)) {
+                        return Err("Forge3D has a different project open. Close that one first.".into());
+                    }
                 }
-                if s.client.is_some() { return Err("Forge3D is already being debugged".into()) }
+                if s.client.is_some() {
+                    return Err("Forge3D is already being debugged".into());
+                }
                 s.client = Some(self.tx.clone());
                 drop(s);
                 self.ours = true;
@@ -164,30 +208,46 @@ impl Session<'_> {
                     }
                 }
                 let mut s = self.dbg.lock();
-                if map.is_empty() { s.remote.remove(&key(path)); } else { s.remote.insert(key(path), map); }
+                if map.is_empty() {
+                    s.remote.remove(&key(path));
+                } else {
+                    s.remote.insert(key(path), map);
+                }
                 json!({"breakpoints": shown})
             }
             "threads" => json!({"threads": [{"id": 1, "name": "Game"}]}),
             "stackTrace" => {
                 let frames = self.stop().map_or(vec![], |s| s.frames.clone());
-                let list: Vec<_> = frames.iter().enumerate().map(|(i, f)| json!({
-                    "id": i + 1, "name": f.name, "line": f.line, "column": 1,
-                    "source": {"name": f.path.rsplit('/').next(), "path": absolute(&f.path)},
-                })).collect();
+                let list: Vec<_> = frames
+                    .iter()
+                    .enumerate()
+                    .map(|(i, f)| {
+                        json!({
+                            "id": i + 1, "name": f.name, "line": f.line, "column": 1,
+                            "source": {"name": f.path.rsplit('/').next(), "path": absolute(&f.path)},
+                        })
+                    })
+                    .collect();
                 json!({"totalFrames": list.len(), "stackFrames": list})
             }
             "scopes" => {
                 // Rhai only lets us look inside the function that is running right now.
                 let s = self.stop().filter(|_| a["frameId"].as_u64().unwrap_or(1) == 1);
-                let list: Vec<_> = s.map_or(vec![], |s| s.scopes.clone()).into_iter().map(|(n, v)| {
-                    json!({"name": n, "variablesReference": self.unfold(v), "expensive": false})
-                }).collect();
+                let list: Vec<_> = s
+                    .map_or(vec![], |s| s.scopes.clone())
+                    .into_iter()
+                    .map(|(n, v)| json!({"name": n, "variablesReference": self.unfold(v), "expensive": false}))
+                    .collect();
                 json!({"scopes": list})
             }
             "variables" => {
                 self.stop();
                 let n = a["variablesReference"].as_u64().unwrap_or(0) as usize;
-                let v = n.checked_sub(1).and_then(|i| self.vars.get(i)).cloned().unwrap_or_default();
+                let v = n
+                    .checked_sub(1)
+                    .and_then(|i| self.vars.get(i))
+                    .cloned()
+                    .unwrap_or_default();
                 let list: Vec<_> = v.into_iter().map(|v| self.show(v)).collect();
                 json!({"variables": list})
             }
@@ -195,13 +255,24 @@ impl Session<'_> {
                 self.stop();
                 let (tx, rx) = mpsc::channel();
                 self.dbg.eval(a["expression"].as_str().unwrap_or("").into(), tx);
-                let v = rx.recv_timeout(Duration::from_secs(5)).map_err(|_| "The game did not answer".to_string())??;
+                let v = rx
+                    .recv_timeout(Duration::from_secs(5))
+                    .map_err(|_| "The game did not answer".to_string())??;
                 let r = self.show(v);
                 json!({"result": r["value"], "type": r["type"], "variablesReference": r["variablesReference"]})
             }
-            "pause" => { self.dbg.pause(); json!({}) }
+            "pause" => {
+                self.dbg.pause();
+                json!({})
+            }
             "continue" => json!({"allThreadsContinued": true}),
-            "next" | "stepIn" | "stepOut" | "configurationDone" | "disconnect" | "terminate" | "setExceptionBreakpoints" => json!({}),
+            "next"
+            | "stepIn"
+            | "stepOut"
+            | "configurationDone"
+            | "disconnect"
+            | "terminate"
+            | "setExceptionBreakpoints" => json!({}),
             _ => return Err(format!("Forge3D does not support '{cmd}'")),
         })
     }
@@ -212,12 +283,22 @@ mod tests {
     use super::*;
     use crate::{scene::*, script::*};
 
-    struct Client { w: TcpStream, r: BufReader<TcpStream>, seq: u64, events: Vec<Value> }
+    struct Client {
+        w: TcpStream,
+        r: BufReader<TcpStream>,
+        seq: u64,
+        events: Vec<Value>,
+    }
     impl Client {
         fn new(port: u16) -> Self {
             let w = TcpStream::connect(("127.0.0.1", port)).unwrap();
             w.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
-            Self { r: BufReader::new(w.try_clone().unwrap()), w, seq: 0, events: vec![] }
+            Self {
+                r: BufReader::new(w.try_clone().unwrap()),
+                w,
+                seq: 0,
+                events: vec![],
+            }
         }
         fn ask(&mut self, cmd: &str, a: Value) -> Value {
             self.seq += 1;
@@ -225,22 +306,34 @@ mod tests {
             write!(self.w, "Content-Length: {}\r\n\r\n{t}", t.len()).unwrap();
             loop {
                 let m = read(&mut self.r).unwrap();
-                if m["type"] == "response" { assert_eq!(m["success"], true, "{m}"); return m["body"].clone() }
+                if m["type"] == "response" {
+                    assert_eq!(m["success"], true, "{m}");
+                    return m["body"].clone();
+                }
                 self.events.push(m);
             }
         }
         fn event(&mut self, name: &str) -> Value {
             loop {
-                if let Some(i) = self.events.iter().position(|e| e["event"] == name) { return self.events.remove(i)["body"].clone() }
+                if let Some(i) = self.events.iter().position(|e| e["event"] == name) {
+                    return self.events.remove(i)["body"].clone();
+                }
                 let m = read(&mut self.r).unwrap();
                 self.events.push(m);
             }
         }
         fn line(&mut self) -> u64 {
             self.event("stopped");
-            self.ask("stackTrace", json!({"threadId": 1}))["stackFrames"][0]["line"].as_u64().unwrap()
+            self.ask("stackTrace", json!({"threadId": 1}))["stackFrames"][0]["line"]
+                .as_u64()
+                .unwrap()
         }
-        fn eval(&mut self, e: &str) -> String { self.ask("evaluate", json!({"expression": e}))["result"].as_str().unwrap().into() }
+        fn eval(&mut self, e: &str) -> String {
+            self.ask("evaluate", json!({"expression": e}))["result"]
+                .as_str()
+                .unwrap()
+                .into()
+        }
     }
     const SRC: &str = "let n = 0;
 fn helper(x) {
@@ -257,20 +350,34 @@ fn Update() {
     this.n += h;
 }
 ";
-    fn game(name: &str) -> (String, Arc<Dbg>, u16, impl FnOnce(usize) -> std::thread::JoinHandle<Vec<String>>) {
-        let path = std::env::temp_dir().join(format!("forge-dap-{name}-{}.rhai", std::process::id())).to_string_lossy().into_owned();
+    fn game(
+        name: &str,
+    ) -> (
+        String,
+        Arc<Dbg>,
+        u16,
+        impl FnOnce(usize) -> std::thread::JoinHandle<Vec<String>>,
+    ) {
+        let path = std::env::temp_dir()
+            .join(format!("forge-dap-{name}-{}.rhai", std::process::id()))
+            .to_string_lossy()
+            .into_owned();
         std::fs::write(&path, SRC).unwrap();
         let dbg = Arc::new(Dbg::default());
         let port = serve(dbg.clone(), 0).unwrap();
         let (p, d) = (path.clone(), dbg.clone());
-        (path, dbg, port, move |frames| std::thread::spawn(move || {
-            allow_stops();
-            let (mut s, mut h) = (Scene::default(), ScriptHost::with_debugger(d));
-            let id = s.create_primitive(MeshKind::Cube);
-            s.get_mut(id).unwrap().add(Kind::script(&p));
-            for _ in 0..frames { h.run("Update", &mut s, &Input::default(), 0.1) }
-            h.log.drain(..).map(|l| l.1).collect()
-        }))
+        (path, dbg, port, move |frames| {
+            std::thread::spawn(move || {
+                allow_stops();
+                let (mut s, mut h) = (Scene::default(), ScriptHost::with_debugger(d));
+                let id = s.create_primitive(MeshKind::Cube);
+                s.get_mut(id).unwrap().add(Kind::script(&p));
+                for _ in 0..frames {
+                    h.run("Update", &mut s, &Input::default(), 0.1)
+                }
+                h.log.drain(..).map(|l| l.1).collect()
+            })
+        })
     }
     #[test]
     fn a_whole_debugging_session() {
@@ -280,8 +387,14 @@ fn Update() {
         c.ask("attach", json!({}));
         c.event("initialized");
         // Line 7 is a comment, so the breakpoint moves to 8.
-        let b = c.ask("setBreakpoints", json!({"source": {"path": path}, "breakpoints": [{"line": 7}, {"line": 99}]}));
-        assert_eq!((&b["breakpoints"][0]["line"], &b["breakpoints"][1]["verified"]), (&json!(8), &json!(false)));
+        let b = c.ask(
+            "setBreakpoints",
+            json!({"source": {"path": path}, "breakpoints": [{"line": 7}, {"line": 99}]}),
+        );
+        assert_eq!(
+            (&b["breakpoints"][0]["line"], &b["breakpoints"][1]["verified"]),
+            (&json!(8), &json!(false))
+        );
         c.ask("configurationDone", json!({}));
         let t = start(2);
         assert_eq!(c.line(), 8);
@@ -290,10 +403,20 @@ fn Update() {
         c.ask("stepIn", json!({}));
         assert_eq!(c.line(), 3);
         let f = c.ask("stackTrace", json!({}));
-        assert_eq!((&f["stackFrames"][1]["name"], &f["stackFrames"][1]["line"]), (&json!("Update"), &json!(9)));
+        assert_eq!(
+            (&f["stackFrames"][1]["name"], &f["stackFrames"][1]["line"]),
+            (&json!("Update"), &json!(9))
+        );
         let sc = c.ask("scopes", json!({"frameId": 1}));
-        let v = c.ask("variables", json!({"variablesReference": sc["scopes"][0]["variablesReference"]}));
-        assert_eq!((&v["variables"][0]["name"], &v["variables"][0]["value"]), (&json!("x"), &json!("1")), "{v}");
+        let v = c.ask(
+            "variables",
+            json!({"variablesReference": sc["scopes"][0]["variablesReference"]}),
+        );
+        assert_eq!(
+            (&v["variables"][0]["name"], &v["variables"][0]["value"]),
+            (&json!("x"), &json!("1")),
+            "{v}"
+        );
         assert_eq!(c.eval("x + 10"), "11");
         assert_eq!(c.eval("gameObject.name"), "\"Cube\"");
         c.ask("stepOut", json!({}));
@@ -313,8 +436,11 @@ fn Update() {
         let (path, _, port, start) = game("cond");
         let mut c = Client::new(port);
         c.ask("attach", json!({}));
-        c.ask("setBreakpoints", json!({"source": {"path": path}, "breakpoints": [
-            {"line": 11}, {"line": 13, "condition": "h > 100"}, {"line": 9, "logMessage": "n={this.n}"}]}));
+        c.ask(
+            "setBreakpoints",
+            json!({"source": {"path": path}, "breakpoints": [
+            {"line": 11}, {"line": 13, "condition": "h > 100"}, {"line": 9, "logMessage": "n={this.n}"}]}),
+        );
         let t = start(1);
         for i in ["0", "1"] {
             assert_eq!(c.line(), 11);

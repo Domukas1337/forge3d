@@ -36,6 +36,17 @@ The files for the sample game are in `templates/`.
 | Add a light | GameObject > Light. Sky settings are in the Lighting tab |
 | Play / stop | Ctrl+P. Changes made while playing are undone when you stop, like in Unity |
 | Copy / delete / undo / redo / save | Ctrl+D / Delete / Ctrl+Z / Ctrl+Y / Ctrl+S |
+| Make UI | GameObject > UI: Canvas, Panel, Image, Text, Button, Slider, Toggle, Input Field |
+| Arrange UI | In the Game tab: click an element, drag it, drag a corner to resize. Anchors are in the Inspector |
+| Make it look right | Lighting tab: sky, fog, Exposure, Tone Mapping and the sun |
+
+### UI
+
+UI works like Unity's. A **Canvas** covers the screen; everything under it is placed by its **Rect Transform**
+(anchors, pivot, position and size). Buttons, Sliders, Toggles and Input Fields have event lists in the
+Inspector: pick an object and one of its script's functions to call. Scripts on the control's own object also
+get `OnClick()`, `OnValueChanged(value)` and `OnEndEdit(text)`. From a script, change it with
+`GetComponent("Text").text = "Score: " + score;` and the like.
 
 ## Scripts
 
@@ -100,6 +111,36 @@ breakpoints in `.rhai` files. Conditional breakpoints and logpoints work too. "A
 pressing Play. To work on the engine itself, open this folder instead. "Debug the engine (Rust)" needs the CodeLLDB extension.
 
 The editor listens on port 7707, reachable from this computer only.
+
+## How the code is laid out
+
+Everything is in `src/`. Each file starts with a comment that says what it is for.
+
+| File | What it does |
+|---|---|
+| `main.rs` | Starts the editor, a built game, or a command-line tool |
+| `launcher.rs` | The start window: pick or make a project |
+| `project.rs` | Project folders and their `project.forge` file |
+| `editor.rs` | The editor window: menus, tabs, play mode, undo, the Script Editor tab |
+| `inspector.rs` | The Inspector and Lighting tabs |
+| `viewport.rs` | The Scene tab: camera, picking and move/rotate/scale handles |
+| `theme.rs` | The editor's colours and fonts |
+| `scene.rs` | The data: GameObjects, Transforms and every component, saved as JSON |
+| `render.rs`, `shader.wgsl` | Drawing the scene with wgpu: lights, shadows, sky, fog, tone mapping |
+| `mesh.rs` | Built-in shapes and the OBJ loader |
+| `physics.rs` | Rigidbodies and colliders, through Rapier |
+| `audio.rs` | Sound, through rodio |
+| `canvas.rs` | The UI: layout, drawing and input for Canvas, Image, Text, Button, Slider, Toggle, Input Field |
+| `game.rs` | One running game, shared by Play mode and built games |
+| `player.rs` | A built game: the engine without the editor |
+| `build.rs` | Packs a project into a game for Linux or Windows |
+| `script.rs` | Runs the Rhai scripts and calls Start, Update and friends |
+| `bind.rs` | Everything scripts can use, named after Unity's API |
+| `api.rs`, `docs/api.txt` | The list of that API, for suggestions and the documentation page |
+| `complete.rs`, `highlight.rs`, `textkeys.rs` | The Script Editor: suggestions, colours, keyboard commands |
+| `debug.rs`, `dap.rs` | The script debugger, and VS Code's connection to it |
+
+Before sending a change, run `cargo fmt` (the layout rules are in `rustfmt.toml`), `cargo clippy` and `cargo test`.
 
 ## License
 
