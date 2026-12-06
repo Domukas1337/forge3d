@@ -605,6 +605,11 @@ mod tests {
 
     #[test]
     fn stop_lines_skip_blanks_and_defaults() {
-        assert_eq!(stop_lines("let a = 1;\nfn Update() {\n\n    // hi\n    Debug.Log(1);\n    if a {\n        b();\n    }\n}\n"), [5, 6, 7]);
+        assert_eq!(
+            stop_lines(
+                "let a = 1;\nfn Update() {\n\n    // hi\n    Debug.Log(1);\n    if a {\n        b();\n    }\n}\n"
+            ),
+            [5, 6, 7]
+        );
     }
 }

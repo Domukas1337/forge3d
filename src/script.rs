@@ -818,7 +818,41 @@ impl ScriptHost {
             s.live.retain(|(_, p), _| p != path);
         })
     }
-
+    /// Call functions on objects' scripts from outside a frame, such as those a UI control asks for.
+    pub fn send(
+        &mut self,
+        scene: &mut Scene,
+        input: &Input,
+        dt: f32,
+        calls: &[crate::canvas::Call],
+    ) {
+        self.begin(scene, input, dt);
+        for c in calls {
+            let args: Vec<Dynamic> = c.arg.iter().map(from_field).collect();
+            message(&self.engine, c.id, &c.function, &args)
+        }
+        self.end(scene);
+    }
+    /// The functions a script has that take this many values, for the event lists of UI controls.
+    pub fn functions(&mut self, path: &str, params: usize) -> Vec<String> {
+        self.refresh(path);
+        let mut v: Vec<String> = self.state(|s| {
+            s.cache
+                .get(path)
+                .and_then(|c| {
+                    c.result.as_ref().ok().map(|r| {
+                        r.fns
+                            .iter()
+                            .filter(|f| *f.1 == params)
+                            .map(|f| f.0.clone())
+                            .collect()
+                    })
+                })
+                .unwrap_or_default()
+        });
+        v.sort();
+        v
+    }
     pub fn refresh_all(&mut self) {
         for p in self.st.cache.keys().cloned().collect::<Vec<_>>() {
             self.refresh(&p)
@@ -834,7 +868,20 @@ impl ScriptHost {
             .err()
             .map(|s| s.0.as_str())
     }
-
+    /// The last error from loading the saved file, and its line if known.
+    pub fn error_at(&self, path: &str) -> Option<(&str, Option<u32>)> {
+        self.st
+            .cache
+            .get(path)?
+            .result
+            .as_ref()
+            .err()
+            .map(|s| (s.0.as_str(), s.1))
+    }
+    /// The first mistake in code that may not be saved yet: line, column (both from 1) and what is wrong.
+    pub fn syntax(&self, text: &str) -> Option<(u32, u32, String)> {
+        syntax_error(&self.engine, text)
+    }
     /// The variables a script exposes to the Inspector.
     pub fn fields(&mut self, path: &str) -> Vec<(String, FieldValue)> {
         if !self.st.cache.contains_key(path) {
@@ -1231,7 +1278,15 @@ fn error_line(e: &EvalAltResult) -> Option<u32> {
     let line = |p: rhai::Position| p.line().map(|l| l as u32);
     line(e.unwrap_inner().position()).or_else(|| line(e.position()))
 }
-
+fn syntax_error(engine: &Engine, text: &str) -> Option<(u32, u32, String)> {
+    let e = engine.compile(text).err()?;
+    let p = e.position();
+    Some((
+        p.line().unwrap_or(1) as u32,
+        p.position().unwrap_or(1).max(1) as u32,
+        e.err_type().to_string(),
+    ))
+}
 /// `forge3d --check`: report mistakes as file:line:column: error: message.
 pub fn check(path: &str) -> Result<(), String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{path}:1:1: error: {e}"))?;
@@ -1266,6 +1321,14 @@ fn Update() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn syntax_mistakes_are_found_while_typing() {
+        let h = ScriptHost::new();
+        assert_eq!(h.syntax(TEMPLATE), None);
+        let (line, col, _) = h.syntax("fn Update() {\n    let a = ;\n}").unwrap();
+        assert_eq!((line, col), (2, 13));
+        assert!(h.syntax("fn Update() {\n    foo(\n").is_some());
+    }
     fn run(
         src: &str,
         frames: usize,

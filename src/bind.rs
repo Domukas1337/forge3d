@@ -54,6 +54,38 @@ pub struct CharH(pub Id);
 #[derive(Clone, Copy)]
 pub struct PartH(pub Id);
 
+/// Scripts get this from GetComponent("Canvas").
+#[derive(Clone, Copy)]
+pub struct CanvasH(pub Id);
+
+/// Scripts get this from GetComponent("RectTransform").
+#[derive(Clone, Copy)]
+pub struct RectH(pub Id);
+
+/// Scripts get this from GetComponent("Image").
+#[derive(Clone, Copy)]
+pub struct ImageH(pub Id);
+
+/// Scripts get this from GetComponent("Text").
+#[derive(Clone, Copy)]
+pub struct TextH(pub Id);
+
+/// Scripts get this from GetComponent("Button").
+#[derive(Clone, Copy)]
+pub struct ButtonH(pub Id);
+
+/// Scripts get this from GetComponent("Slider").
+#[derive(Clone, Copy)]
+pub struct SliderH(pub Id);
+
+/// Scripts get this from GetComponent("Toggle").
+#[derive(Clone, Copy)]
+pub struct ToggleH(pub Id);
+
+/// Scripts get this from GetComponent("InputField").
+#[derive(Clone, Copy)]
+pub struct InputFieldH(pub Id);
+
 /// Another script on an object: the object, and the script's file.
 #[derive(Clone)]
 pub struct ScriptH(pub Id, pub String);
@@ -174,6 +206,14 @@ with! {
     with_audio audio_mut AudioSource, "Audio Source";
     with_char character_mut CharacterController, "Character Controller";
     with_part particles_mut ParticleSystem, "Particle System";
+    with_canvas canvas_mut Canvas, "Canvas";
+    with_rect rect_mut RectTransform, "Rect Transform";
+    with_image image_mut UiImage, "Image";
+    with_text text_mut UiText, "Text";
+    with_button button_mut UiButton, "Button";
+    with_slider slider_mut UiSlider, "Slider";
+    with_toggle toggle_mut UiToggle, "Toggle";
+    with_input_field input_field_mut UiInput, "Input Field";
 }
 
 /// The object behind any kind of handle, and what kind it is.
@@ -198,6 +238,14 @@ pub fn handle_of(d: &Dynamic) -> Option<(Id, String)> {
         AudioH "AudioSource",
         CharH "CharacterController",
         PartH "ParticleSystem",
+        CanvasH "Canvas",
+        RectH "RectTransform",
+        ImageH "Image",
+        TextH "Text",
+        ButtonH "Button",
+        SliderH "Slider",
+        ToggleH "Toggle",
+        InputFieldH "InputField",
     }
     d.clone()
         .try_cast::<ScriptH>()
@@ -519,6 +567,14 @@ fn get_component(id: Id, name: &str) -> Dynamic {
         Some(Kind::AudioSource(_)) => Dynamic::from(AudioH(id)),
         Some(Kind::CharacterController(_)) => Dynamic::from(CharH(id)),
         Some(Kind::ParticleSystem(_)) => Dynamic::from(PartH(id)),
+        Some(Kind::Canvas(_)) => Dynamic::from(CanvasH(id)),
+        Some(Kind::RectTransform(_)) => Dynamic::from(RectH(id)),
+        Some(Kind::Image(_)) => Dynamic::from(ImageH(id)),
+        Some(Kind::Text(_)) => Dynamic::from(TextH(id)),
+        Some(Kind::Button(_)) => Dynamic::from(ButtonH(id)),
+        Some(Kind::Slider(_)) => Dynamic::from(SliderH(id)),
+        Some(Kind::Toggle(_)) => Dynamic::from(ToggleH(id)),
+        Some(Kind::InputField(_)) => Dynamic::from(InputFieldH(id)),
         Some(Kind::Script(s)) => {
             ensure_all(id);
             Dynamic::from(ScriptH(id, s.path))
@@ -915,7 +971,8 @@ fn broadcast(engine: &Engine, id: Id, function: &str, args: &[Dynamic]) {
     }
 }
 
-/// Things every component (and GameObject) can do.
+/// Things every component (and GameObject) can do: reach its object, read its name and tag,
+/// find other components and send messages.
 macro_rules! common {
     ($e:expr, $($h:ty),*) => {
         $(
@@ -1058,6 +1115,7 @@ pub fn build_engine(dbg: Arc<Dbg>) -> Engine {
     mathf(e);
     transforms(e);
     game_objects(e);
+    ui_components(e);
     components(e);
     bodies(e);
     statics(e, dbg);
@@ -1673,10 +1731,12 @@ fn transforms(e: &mut Engine) {
         .and_then(|s| s.iter().position(|i| *i == t.0))
         .map_or(0, |i| i as i64)));
     method!(e, "SetSiblingIndex", |t: &mut TransformH, i: i64| ctx(
-        |c| if let Some(s) = c.scene.siblings(t.0) {
-            s.retain(|x| *x != t.0);
-            let i = (i.max(0) as usize).min(s.len());
-            s.insert(i, t.0)
+        |c| {
+            if let Some(s) = c.scene.siblings(t.0) {
+                s.retain(|x| *x != t.0);
+                let i = (i.max(0) as usize).min(s.len());
+                s.insert(i, t.0)
+            }
         }
     ));
     method!(e, "Translate", |t: &mut TransformH, v: Vec3| translate(
@@ -1809,7 +1869,28 @@ fn transforms(e: &mut Engine) {
 }
 
 fn game_objects(e: &mut Engine) {
-    common!(e, ObjH, TransformH, BodyH, LightH, RendH, ColH, CamH, AudioH, CharH, PartH, ScriptH);
+    common!(
+        e,
+        ObjH,
+        TransformH,
+        BodyH,
+        LightH,
+        RendH,
+        ColH,
+        CamH,
+        AudioH,
+        CharH,
+        PartH,
+        CanvasH,
+        RectH,
+        ImageH,
+        TextH,
+        ButtonH,
+        SliderH,
+        ToggleH,
+        InputFieldH,
+        ScriptH
+    );
     switch! {
         e,
         BodyH, "Rigidbody";
@@ -1820,6 +1901,13 @@ fn game_objects(e: &mut Engine) {
         AudioH, "AudioSource";
         CharH, "CharacterController";
         PartH, "ParticleSystem";
+        CanvasH, "Canvas";
+        ImageH, "Image";
+        TextH, "Text";
+        ButtonH, "Button";
+        SliderH, "Slider";
+        ToggleH, "Toggle";
+        InputFieldH, "InputField";
     }
     e.register_get("activeSelf", |o: &mut ObjH| with_obj(o.0, |o| o.active));
     e.register_get("activeInHierarchy", |o: &mut ObjH| {
@@ -2185,23 +2273,25 @@ fn components(e: &mut Engine) {
     });
     method!(e, "WorldToScreenPoint", |h: &mut CamH, p: Vec3| cam(
         h,
-        |c| to_viewport(c, h.0, p).map(|v| (v.truncate() * c.input.screen).extend(v.z))
+        |c| { to_viewport(c, h.0, p).map(|v| (v.truncate() * c.input.screen).extend(v.z)) }
     ));
     method!(e, "WorldToViewportPoint", |h: &mut CamH, p: Vec3| cam(
         h,
-        |c| to_viewport(c, h.0, p)
+        |c| { to_viewport(c, h.0, p) }
     ));
     method!(e, "ScreenToWorldPoint", |h: &mut CamH, p: Vec3| cam(
         h,
-        |c| from_viewport(
-            c,
-            h.0,
-            (p.truncate() / c.input.screen.max(Vec2::ONE)).extend(p.z)
-        )
+        |c| {
+            from_viewport(
+                c,
+                h.0,
+                (p.truncate() / c.input.screen.max(Vec2::ONE)).extend(p.z),
+            )
+        }
     ));
     method!(e, "ViewportToWorldPoint", |h: &mut CamH, p: Vec3| cam(
         h,
-        |c| from_viewport(c, h.0, p)
+        |c| { from_viewport(c, h.0, p) }
     ));
     // Audio
     prop!(num e, "volume", AudioH, with_audio, volume);
@@ -2375,7 +2465,124 @@ fn components(e: &mut Engine) {
         with_part(h.0, |s| s.emit(n.clamp(0, 5000) as u32, p, q))
     });
 }
-
+fn ui_components(e: &mut Engine) {
+    // Rect Transform. Unity's Vector2s are Vector3s here, with z left at 0.
+    macro_rules! v2 { ($($n:literal $f:ident),*) => { $(
+        e.register_get($n, |h: &mut RectH| with_rect(h.0, |r| r.$f.extend(0.0)));
+        set!(e, $n, |h: &mut RectH, v: Vec3| with_rect(h.0, |r| r.$f = v.truncate()));
+    )* } }
+    v2!("anchoredPosition" position, "sizeDelta" size, "anchorMin" anchor_min, "anchorMax" anchor_max, "pivot" pivot);
+    e.register_get("rect", |h: &mut RectH| -> Res<Vec4> {
+        let r = ctx(|c| {
+            let p = crate::canvas::layout(&c.scene, c.input.screen);
+            p.into_iter()
+                .find(|p| p.id == h.0)
+                .map(|p| p.rect / p.scale)
+        });
+        r.ok_or_else(|| missing("Rect Transform on a Canvas"))
+    });
+    // Image
+    prop!(col e, "color", ImageH, with_image, color);
+    prop!(num e, "alpha", ImageH, with_image, alpha);
+    prop!(val bool, e, "raycastTarget", ImageH, with_image, raycast_target);
+    e.register_get("sprite", |h: &mut ImageH| {
+        with_image(h.0, |i| {
+            i.texture.clone().map_or(Dynamic::UNIT, Dynamic::from)
+        })
+    });
+    set!(e, "sprite", |h: &mut ImageH, v: Dynamic| -> Res<()> {
+        let pic = if v.is_unit() {
+            None
+        } else {
+            let n = v.to_string();
+            Some(asset("Textures", &n).unwrap_or(n))
+        };
+        with_image(h.0, |i| i.texture = pic)
+    });
+    // Text. Anything can be shown, so `text.text = score;` works without a conversion.
+    e.register_get("text", |h: &mut TextH| with_text(h.0, |t| t.text.clone()));
+    set!(e, "text", |h: &mut TextH, v: Dynamic| {
+        let v = show(&v);
+        with_text(h.0, |t| t.text = v)
+    });
+    prop!(num e, "fontSize", TextH, with_text, size);
+    prop!(col e, "color", TextH, with_text, color);
+    prop!(val bool, e, "raycastTarget", TextH, with_text, raycast_target);
+    e.register_get("alignment", |h: &mut TextH| {
+        with_text(h.0, |t| format!("{:?}", t.align))
+    });
+    set!(e, "alignment", |h: &mut TextH, v: &str| -> Res<()> {
+        let a = match v {
+            "Left" => TextAlign::Left,
+            "Center" => TextAlign::Center,
+            "Right" => TextAlign::Right,
+            _ => return Err("alignment is \"Left\", \"Center\" or \"Right\"".into()),
+        };
+        with_text(h.0, |t| t.align = a)
+    });
+    // Button and Canvas
+    prop!(val bool, e, "interactable", ButtonH, with_button, interactable);
+    e.register_get("isHovered", |h: &mut ButtonH| {
+        with_button(h.0, |b| b.hovered)
+    });
+    // Slider. Setting the value from a script doesn't call On Value Changed, so scripts can't loop on it.
+    prop!(num e, "value", SliderH, with_slider, value);
+    prop!(num e, "minValue", SliderH, with_slider, min);
+    prop!(num e, "maxValue", SliderH, with_slider, max);
+    prop!(val bool, e, "wholeNumbers", SliderH, with_slider, whole_numbers);
+    prop!(val bool, e, "interactable", SliderH, with_slider, interactable);
+    e.register_get("normalizedValue", |h: &mut SliderH| {
+        with_slider(h.0, |s| {
+            if s.max == s.min {
+                0.0
+            } else {
+                ((s.value - s.min) / (s.max - s.min)) as f64
+            }
+        })
+    });
+    // Toggle
+    prop!(val bool, e, "isOn", ToggleH, with_toggle, is_on);
+    prop!(val bool, e, "interactable", ToggleH, with_toggle, interactable);
+    // Input Field
+    e.register_get("text", |h: &mut InputFieldH| {
+        with_input_field(h.0, |f| f.text.clone())
+    });
+    set!(e, "text", |h: &mut InputFieldH, v: Dynamic| {
+        let v = show(&v);
+        with_input_field(h.0, |f| f.text = v)
+    });
+    e.register_get("placeholder", |h: &mut InputFieldH| {
+        with_input_field(h.0, |f| f.placeholder.clone())
+    });
+    set!(e, "placeholder", |h: &mut InputFieldH, v: Dynamic| {
+        let v = show(&v);
+        with_input_field(h.0, |f| f.placeholder = v)
+    });
+    e.register_get("characterLimit", |h: &mut InputFieldH| {
+        with_input_field(h.0, |f| f.character_limit as i64)
+    });
+    set!(e, "characterLimit", |h: &mut InputFieldH, n: i64| {
+        with_input_field(h.0, |f| f.character_limit = n.max(0) as u32)
+    });
+    prop!(val bool, e, "interactable", InputFieldH, with_input_field, interactable);
+    e.register_get("isFocused", |h: &mut InputFieldH| {
+        with_input_field(h.0, |f| f.focused)
+    });
+    method!(e, "ActivateInputField", |h: &mut InputFieldH| {
+        with_input_field(h.0, |f| f.focused = true)
+    });
+    method!(e, "DeactivateInputField", |h: &mut InputFieldH| {
+        with_input_field(h.0, |f| f.focused = false)
+    });
+    prop!(num e, "scaleFactor", CanvasH, with_canvas, scale);
+    e.register_get("sortingOrder", |h: &mut CanvasH| {
+        with_canvas(h.0, |c| c.sort_order as i64)
+    });
+    set!(e, "sortingOrder", |h: &mut CanvasH, n: i64| with_canvas(
+        h.0,
+        |c| c.sort_order = n as i32
+    ));
+}
 fn bodies(e: &mut Engine) {
     for n in ["velocity", "linearVelocity"] {
         e.register_get(n, |b: &mut BodyH| with_body(b.0, |b| b.velocity));
@@ -2452,7 +2659,7 @@ fn bodies(e: &mut Engine) {
     method!(
         e,
         "AddForceAtPosition",
-        |b: &mut BodyH, f: Vec3, p: Vec3, m: &str| force_at(b.0, f, p, m)
+        |b: &mut BodyH, f: Vec3, p: Vec3, m: &str| { force_at(b.0, f, p, m) }
     );
     fn explode(id: Id, force: f32, at: Vec3, radius: f32, up: f32) -> Res<()> {
         let d = ctx(|c| c.scene.world_position(id)) - at;
@@ -2518,7 +2725,7 @@ fn bodies(e: &mut Engine) {
     method!(
         e,
         "IgnoreLayerCollision",
-        |_: &mut PhysNs, a: i64, b: i64, on: bool| ignore(a, b, on)
+        |_: &mut PhysNs, a: i64, b: i64, on: bool| { ignore(a, b, on) }
     );
     fn ignore(a: i64, b: i64, on: bool) {
         let (a, b) = (a.clamp(0, 31) as usize, b.clamp(0, 31) as usize);
@@ -2655,7 +2862,7 @@ fn bodies(e: &mut Engine) {
         }))
     });
     method!(e, "OverlapBox", |_: &mut PhysNs, p: Vec3, h: Vec3| objects(
-        ctx(|c| physics::overlap_box(&c.scene, p, h, Quat::IDENTITY, Look::default()))
+        ctx(|c| { physics::overlap_box(&c.scene, p, h, Quat::IDENTITY, Look::default()) })
     ));
     method!(e, "OverlapBox", |_: &mut PhysNs,
                               p: Vec3,

@@ -138,7 +138,7 @@ impl eframe::App for Player {
                         Color32::WHITE,
                     );
                 }
-                game::draw_gui(ui, rect, &self.sim.scripts.draws, |p| {
+                game::draw_ui(ui, rect, &self.sim.scene, &self.sim.scripts.draws, |p| {
                     self.renderer.picture(p)
                 });
             });

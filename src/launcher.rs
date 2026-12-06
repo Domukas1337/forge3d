@@ -109,7 +109,7 @@ impl Launcher {
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if ui
-                            .button(RichText::new("[ new project ]").color(theme::BRIGHT))
+                            .button(RichText::new("New project").color(theme::BRIGHT))
                             .clicked()
                         {
                             self.error.clear();
@@ -119,7 +119,7 @@ impl Launcher {
                                 template: Template::Empty,
                             });
                         }
-                        if ui.button("[ open folder… ]").clicked() {
+                        if ui.button("Open folder…").clicked() {
                             self.error.clear();
                             self.pick(Picking::Open, ctx)
                         }
@@ -144,7 +144,7 @@ impl Launcher {
     }
 
     fn list(&mut self, ui: &mut Ui) -> Option<PathBuf> {
-        ui.label(RichText::new("$ ls projects").color(theme::BRIGHT));
+        ui.label(RichText::new("Projects").color(theme::BRIGHT));
         ui.add_space(6.0);
         if self.rows.is_empty() {
             ui.label(
@@ -226,7 +226,7 @@ impl Launcher {
     fn new_project(&mut self, ui: &mut Ui) -> Option<PathBuf> {
         let f = self.form.as_mut()?;
         let (mut browse, mut create, mut cancel) = (false, false, false);
-        ui.label(RichText::new("$ new project").color(theme::BRIGHT));
+        ui.label(RichText::new("New project").color(theme::BRIGHT));
         ui.add_space(8.0);
         ui.label("Name");
         ui.add(egui::TextEdit::singleline(&mut f.name).desired_width(400.0));
@@ -250,9 +250,9 @@ impl Launcher {
         ui.add_space(12.0);
         ui.horizontal(|ui| {
             create = ui
-                .button(RichText::new("[ create ]").color(theme::BRIGHT))
+                .button(RichText::new("Create").color(theme::BRIGHT))
                 .clicked();
-            cancel = ui.button("[ cancel ]").clicked();
+            cancel = ui.button("Cancel").clicked();
         });
         create |= ui.input(|i| i.key_pressed(Key::Enter));
         cancel |= ui.input(|i| i.key_pressed(Key::Escape));

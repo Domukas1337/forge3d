@@ -3,7 +3,7 @@
 use crate::{
     audio::Audio,
     build::{self, Platform},
-    complete, dap,
+    canvas, complete, dap,
     debug::{self, Control, Dbg, Loc, Step, Stop, Var},
     game::{self, Sim, Stats},
     highlight, inspector,
@@ -13,7 +13,7 @@ use crate::{
     render::*,
     scene::*,
     script::*,
-    theme,
+    textkeys, theme,
     viewport::{self, GizmoDrag, SceneCam, Tool},
 };
 use eframe::egui::{
@@ -98,6 +98,104 @@ struct OpenScript {
     text: String,
     saved: String,
     popup: complete::Popup,
+    /// The first mistake in `text`, and which text that was worked out for.
+    syntax: Option<(u32, u32, String)>,
+    checked: Option<u64>,
+    /// Console lines from before the last save or open are old news.
+    log_mark: usize,
+}
+/// Something wrong in the open script. Lines and columns count from 1.
+#[derive(Clone)]
+struct Problem {
+    line: u32,
+    col: Option<u32>,
+    text: String,
+}
+
+/// Everything wrong with an open script: the mistake in the text as typed, and, while it matches the file,
+/// what went wrong loading or running it.
+fn problems(s: &OpenScript, load: Option<(&str, Option<u32>)>, log: &[LogLine]) -> Vec<Problem> {
+    let mut out = vec![];
+    if let Some((line, col, text)) = &s.syntax {
+        out.push(Problem {
+            line: *line,
+            col: Some(*col),
+            text: text.clone(),
+        })
+    }
+    if s.text == s.saved {
+        if let Some((text, line)) = load.filter(|_| out.is_empty()) {
+            out.push(Problem {
+                line: line.unwrap_or(1),
+                col: None,
+                text: text.into(),
+            })
+        }
+        let key = debug::key(&s.path);
+        for l in log.iter().filter(|l| l.level == Level::Error) {
+            let Some(loc) = l
+                .loc
+                .as_ref()
+                .filter(|loc| loc.path == s.path || loc.path == key)
+            else {
+                continue;
+            };
+            if !out.iter().any(|p| p.line == loc.line) {
+                out.push(Problem {
+                    line: loc.line,
+                    col: None,
+                    text: l.text.clone(),
+                })
+            }
+        }
+    }
+    out.sort_by_key(|p| p.line);
+    out
+}
+/// The bytes to underline for a problem: the word at the column, or the whole line without its indentation.
+fn problem_span(text: &str, line: u32, col: Option<u32>) -> (usize, usize) {
+    let ls: usize = text
+        .split_inclusive('\n')
+        .take(line.saturating_sub(1) as usize)
+        .map(str::len)
+        .sum();
+    let ls = ls.min(text.len());
+    let lt = text[ls..].split('\n').next().unwrap_or("");
+    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    match col {
+        Some(c) => {
+            let mut a = ls
+                + lt.char_indices()
+                    .nth(c.saturating_sub(1) as usize)
+                    .map_or(lt.len(), |x| x.0);
+            // Past the end of the line: mark the last character instead.
+            if a == ls + lt.len() && a > ls {
+                a = ls + lt.char_indices().last().map_or(0, |x| x.0)
+            }
+            let rest = &text[a..ls + lt.len()];
+            let n = if rest.starts_with(is_word) {
+                rest.find(|c| !is_word(c)).unwrap_or(rest.len())
+            } else {
+                rest.chars().next().map_or(0, char::len_utf8)
+            };
+            (a, a + n)
+        }
+        None => (
+            ls + lt.len() - lt.trim_start().len(),
+            ls + lt.trim_end().len(),
+        ),
+    }
+}
+fn squiggle(p: &egui::Painter, x0: f32, x1: f32, y: f32, color: Color32) {
+    let pts: Vec<_> = (0..=((x1 - x0) / 2.0).ceil() as i32)
+        .map(|i| {
+            pos2(
+                (x0 + i as f32 * 2.0).min(x1),
+                y + if i % 2 == 0 { -1.0 } else { 1.0 },
+            )
+        })
+        .collect();
+    p.add(egui::Shape::line(pts, Stroke::new(1.0_f32, color)));
 }
 
 /// A build that is running: what it says, and how it ended.
@@ -161,7 +259,9 @@ pub struct Editor {
     physics: Physics,
     accum: f32,
     input: Input,
-    game_rect: Rect,
+    pub game_rect: Rect,
+    /// The UI element being dragged in the Game view.
+    ui_drag: Option<Id>,
     game_focus: bool,
     log: Vec<LogLine>,
     show_level: [bool; 3],
@@ -171,6 +271,8 @@ pub struct Editor {
     folder: usize,
     ask: Option<Ask>,
     ask_error: String,
+    /// What to do once an untitled scene has been given a name and saved.
+    after_save: Option<Ask>,
     script: Option<OpenScript>,
     focus_tab: Option<Tab>,
     last_scan: f64,
@@ -439,6 +541,8 @@ impl Editor {
             last_scan: -1.0,
             quit_ok: false,
             shot,
+            ui_drag: None,
+            after_save: None,
         };
         ed.scan();
         if let Some(n) = ed.shot.as_ref().and_then(|s| s.select.clone()) {
@@ -596,6 +700,9 @@ impl Editor {
                     saved: t.clone(),
                     text: t,
                     popup: Default::default(),
+                    syntax: None,
+                    checked: None,
+                    log_mark: self.log.len(),
                 })
             }
             Err(e) => self.say(Level::Error, format!("Could not open {path}: {e}")),
@@ -637,6 +744,7 @@ impl Editor {
         match std::fs::write(&s.path, &s.text) {
             Ok(_) => {
                 s.saved = s.text.clone();
+                s.log_mark = self.log.len();
                 let p = s.path.clone();
                 self.scripts.refresh(&p)
             }
@@ -705,10 +813,30 @@ impl Editor {
             }
         }
     }
-
+    fn script_dirty(&self) -> bool {
+        self.script.as_ref().is_some_and(|s| s.text != s.saved)
+    }
+    /// What would be lost by doing `a` now.
+    fn unsaved(&self, a: &Ask) -> Vec<String> {
+        let mut v = vec![];
+        if self.dirty() {
+            v.push(format!(
+                "the scene {}",
+                self.path.as_deref().map_or("(untitled)".into(), file_stem)
+            ))
+        }
+        // Changing scene keeps the script open; leaving the project doesn't.
+        if matches!(a, Ask::Quit | Ask::CloseProject) && self.script_dirty() {
+            v.push(format!(
+                "the script {}",
+                file_stem(&self.script.as_ref().unwrap().path)
+            ))
+        }
+        v
+    }
     /// Ask about unsaved changes first, if there are any.
     fn guarded(&mut self, a: Ask) {
-        if self.dirty() {
+        if !self.unsaved(&a).is_empty() {
             self.ask_error.clear();
             self.ask = Some(a)
         } else {
@@ -1100,6 +1228,30 @@ impl Editor {
                     .create("Particle System", vec![Kind::particles()]),
             )
         }
+        let mut ui_new = None;
+        ui.menu_button("UI", |ui| {
+            for what in [
+                "Canvas",
+                "Panel",
+                "Image",
+                "Text",
+                "Button",
+                "Slider",
+                "Toggle",
+                "Input Field",
+            ] {
+                if ui.button(what).clicked() {
+                    ui_new = Some(what)
+                }
+            }
+        });
+        if let Some(what) = ui_new {
+            ui.close_menu();
+            let id = self.create_ui(what, parent);
+            self.select(Some(id));
+            self.focus_tab = Some(Tab::Game);
+            return;
+        }
         if let Some(id) = new {
             ui.close_menu();
             // So it doesn't clash with its own name.
@@ -1271,7 +1423,7 @@ impl Editor {
             let playing = self.mode != Mode::Edit;
             if b(
                 ui,
-                if playing { "[ stop ]" } else { "[ play ]" },
+                if playing { "■ Stop" } else { "▶ Play" },
                 playing,
                 "Play / Stop (Ctrl+P)",
             ) {
@@ -1282,7 +1434,7 @@ impl Editor {
                 }
             }
             let frozen = self.shown_stop.is_some();
-            if b(ui, "[ pause ]", self.mode == Mode::Pause || frozen, "Pause") {
+            if b(ui, "Pause", self.mode == Mode::Pause || frozen, "Pause") {
                 if frozen {
                     self.dbg.go(Step::Run)
                 } else {
@@ -1293,7 +1445,7 @@ impl Editor {
                     }
                 }
             }
-            if b(ui, "[ step ]", false, "Step one frame") && playing && !frozen {
+            if b(ui, "Step", false, "Step one frame") && playing && !frozen {
                 self.mode = Mode::Pause;
                 self.step = true
             }
@@ -1307,10 +1459,10 @@ impl Editor {
             .inner_margin(egui::Margin::symmetric(6, 3))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.menu_button("[+]", |ui| self.create_menu(ui, None));
+                    ui.menu_button("+", |ui| self.create_menu(ui, None));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.search)
-                            .hint_text("/ search")
+                            .hint_text("Search")
                             .desired_width(f32::INFINITY),
                     );
                 })
@@ -1334,7 +1486,7 @@ impl Editor {
                 ui.painter().text(
                     r.left_center() + egui::vec2(8.0, 0.0),
                     egui::Align2::LEFT_CENTER,
-                    format!("~/{name}{}", if self.dirty() { "*" } else { "" }),
+                    format!("{name}{}", if self.dirty() { "*" } else { "" }),
                     egui::FontId::proportional(12.5),
                     theme::BRIGHT,
                 );
@@ -1374,6 +1526,8 @@ impl Editor {
             1
         } else if o.camera().is_some() {
             2
+        } else if o.canvas().is_some() || o.rect().is_some() {
+            3
         } else {
             0
         };
@@ -1438,6 +1592,7 @@ impl Editor {
             ("#", theme::BRIGHT),
             ("*", theme::YELLOW),
             ("@", theme::CYAN),
+            ("▭", theme::CYAN),
         ][kind];
         p.text(
             pos2(x + 4.0, mid),
@@ -1534,6 +1689,235 @@ impl Editor {
     }
 
     // ---- Game ----
+    /// A new UI element, like Unity's GameObject > UI menu. It goes under the Canvas that the parent or the
+    /// selection is on; without one a Canvas is made first.
+    fn create_ui(&mut self, what: &str, parent: Option<Id>) -> Id {
+        let named = |s: &mut Scene, n: &str, kinds: Vec<Kind>| {
+            let n = s.unique_name(n);
+            s.create(&n, kinds)
+        };
+        if what == "Canvas" {
+            return named(&mut self.scene, "Canvas", vec![Kind::canvas()]);
+        }
+        let near = parent
+            .or(self.selected)
+            .filter(|p| self.scene.canvas_of(*p).is_some());
+        let under = match near.or_else(|| {
+            self.scene
+                .objects
+                .values()
+                .find(|o| o.canvas().is_some())
+                .map(|o| o.id)
+        }) {
+            Some(p) => p,
+            None => named(&mut self.scene, "Canvas", vec![Kind::canvas()]),
+        };
+        let id = match what {
+            "Panel" => {
+                let id = named(
+                    &mut self.scene,
+                    "Panel",
+                    vec![Kind::rect_stretched(), Kind::image()],
+                );
+                if let Some(i) = self.scene.get_mut(id).and_then(|o| o.image_mut()) {
+                    i.alpha = 0.39
+                }
+                id
+            }
+            "Image" => named(
+                &mut self.scene,
+                "Image",
+                vec![Kind::rect(100.0, 100.0), Kind::image()],
+            ),
+            "Text" => named(
+                &mut self.scene,
+                "Text",
+                vec![Kind::rect(160.0, 30.0), Kind::text("New Text")],
+            ),
+            "Slider" => named(
+                &mut self.scene,
+                "Slider",
+                vec![Kind::rect(160.0, 20.0), Kind::slider()],
+            ),
+            "Toggle" => {
+                let id = named(
+                    &mut self.scene,
+                    "Toggle",
+                    vec![Kind::rect(160.0, 20.0), Kind::toggle()],
+                );
+                // The label fills the rest of the row, right of the box.
+                let mut label = Kind::text("Toggle");
+                if let Kind::Text(t) = &mut label {
+                    t.align = TextAlign::Left
+                }
+                let text = named(
+                    &mut self.scene,
+                    "Label",
+                    vec![Kind::rect_stretched(), label],
+                );
+                if let Some(r) = self.scene.get_mut(text).and_then(|o| o.rect_mut()) {
+                    r.size.x = -26.0;
+                    r.position.x = 13.0
+                }
+                self.scene.set_parent(text, Some(id));
+                id
+            }
+            "Input Field" => named(
+                &mut self.scene,
+                "InputField",
+                vec![Kind::rect(160.0, 30.0), Kind::image(), Kind::input_field()],
+            ),
+            _ => {
+                let id = named(
+                    &mut self.scene,
+                    "Button",
+                    vec![Kind::rect(160.0, 30.0), Kind::image(), Kind::button()],
+                );
+                let label = named(
+                    &mut self.scene,
+                    "Text",
+                    vec![Kind::rect_stretched(), Kind::text("Button")],
+                );
+                self.scene.set_parent(label, Some(id));
+                id
+            }
+        };
+        self.scene.set_parent(id, Some(under));
+        self.closed.remove(&under);
+        id
+    }
+    /// In edit mode the Game view edits the UI: click to pick an element, drag it to move it, drag a corner to resize.
+    fn edit_ui(&mut self, ui: &mut Ui, rect: Rect, r: &egui::Response) {
+        let placed = canvas::layout(&self.scene, glam::vec2(rect.width(), rect.height()));
+        if placed.is_empty() {
+            return;
+        }
+        let to_screen = |v: glam::Vec4| {
+            Rect::from_min_size(rect.min + egui::vec2(v.x, v.y), egui::vec2(v.z, v.w))
+        };
+        let local = |p: egui::Pos2| glam::vec2(p.x - rect.left(), p.y - rect.top());
+        // Anything can be picked, not just what catches clicks in the game, except the Canvas itself.
+        let pick = |at: egui::Pos2| {
+            placed
+                .iter()
+                .rev()
+                .find(|p| !p.canvas && canvas::contains(p.rect, local(at)))
+                .map(|p| p.id)
+        };
+        let hover = r.hover_pos().and_then(pick);
+        if let Some(h) = hover
+            .filter(|h| Some(*h) != self.selected)
+            .and_then(|h| placed.iter().find(|p| p.id == h))
+        {
+            ui.painter().rect_stroke(
+                to_screen(h.rect),
+                0.0,
+                Stroke::new(1.0_f32, theme::BRIGHT.gamma_multiply(0.5)),
+                egui::StrokeKind::Inside,
+            );
+        }
+        if r.clicked() {
+            if let Some(h) = hover {
+                self.select(Some(h))
+            }
+        }
+        if r.drag_started() {
+            self.ui_drag = r.interact_pointer_pos().and_then(pick);
+            if let Some(h) = self.ui_drag {
+                if self.selected != Some(h) {
+                    self.select(Some(h))
+                }
+            }
+        }
+        if !r.dragged() {
+            self.ui_drag = None
+        }
+        let Some(sel) = self
+            .selected
+            .and_then(|i| placed.iter().find(|p| p.id == i && !p.canvas))
+            .cloned()
+        else {
+            return;
+        };
+        // Screen drags become UI units, with y going up.
+        let units = |d: egui::Vec2| glam::vec2(d.x, -d.y) / sel.scale;
+        if self.ui_drag == Some(sel.id) && r.dragged() {
+            let d = units(r.drag_delta());
+            if let Some(t) = self.scene.get_mut(sel.id).and_then(|o| o.rect_mut()) {
+                t.position += d
+            }
+        }
+        let box_ = to_screen(sel.rect);
+        let p = ui.painter();
+        p.rect_stroke(
+            box_,
+            0.0,
+            Stroke::new(1.5_f32, theme::BRIGHT),
+            egui::StrokeKind::Middle,
+        );
+        // The anchors, as small triangles on the parent's rect.
+        if let Some(t) = self.scene.get(sel.id).and_then(|o| o.rect()) {
+            let par = to_screen(sel.parent);
+            for (ax, ay) in [
+                (t.anchor_min.x, t.anchor_min.y),
+                (t.anchor_max.x, t.anchor_min.y),
+                (t.anchor_min.x, t.anchor_max.y),
+                (t.anchor_max.x, t.anchor_max.y),
+            ] {
+                let at = pos2(
+                    par.left() + par.width() * ax,
+                    par.bottom() - par.height() * ay,
+                );
+                p.add(egui::Shape::convex_polygon(
+                    vec![
+                        at,
+                        at + egui::vec2(-4.0, if ay > 0.5 { -7.0 } else { 7.0 }),
+                        at + egui::vec2(4.0, if ay > 0.5 { -7.0 } else { 7.0 }),
+                    ],
+                    theme::CYAN,
+                    Stroke::NONE,
+                ));
+            }
+        }
+        for (sx, sy, corner) in [
+            (-1.0, 1.0, box_.left_top()),
+            (1.0, 1.0, box_.right_top()),
+            (-1.0, -1.0, box_.left_bottom()),
+            (1.0, -1.0, box_.right_bottom()),
+        ] {
+            let h = Rect::from_center_size(corner, egui::vec2(8.0, 8.0));
+            let resp = ui.interact(
+                h,
+                egui::Id::new(("ui handle", sx as i32, sy as i32)),
+                Sense::drag(),
+            );
+            let hot = resp.hovered() || resp.dragged();
+            ui.painter()
+                .rect_filled(h, 1.0, if hot { theme::BRIGHT } else { Color32::WHITE });
+            ui.painter().rect_stroke(
+                h,
+                1.0,
+                Stroke::new(1.0_f32, theme::SELECT),
+                egui::StrokeKind::Inside,
+            );
+            if hot {
+                ui.ctx().set_cursor_icon(if sx * sy > 0.0 {
+                    egui::CursorIcon::ResizeNeSw
+                } else {
+                    egui::CursorIcon::ResizeNwSe
+                })
+            }
+            if resp.dragged() {
+                let d = units(resp.drag_delta());
+                if let Some(t) = self.scene.get_mut(sel.id).and_then(|o| o.rect_mut()) {
+                    canvas::resize(t, sx, sy, d)
+                }
+            }
+        }
+        if hover == Some(sel.id) && !r.dragged() {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Move)
+        }
+    }
     fn game(&mut self, ui: &mut Ui) {
         egui::Frame::new()
             .fill(theme::HEADER)
@@ -1596,9 +1980,15 @@ impl Editor {
         );
         ui.set_clip_rect(rect);
         viewport::debug_shapes(self, ui, &viewport::Proj::new(&view, rect));
-        if self.mode != Mode::Edit {
-            let renderer = &mut self.renderer;
-            game::draw_gui(ui, rect, &self.scripts.draws, |p| renderer.picture(p))
+        let gui: &[_] = if self.mode != Mode::Edit {
+            &self.scripts.draws
+        } else {
+            &[]
+        };
+        let renderer = &mut self.renderer;
+        game::draw_ui(ui, rect, &self.scene, gui, |p| renderer.picture(p));
+        if self.mode == Mode::Edit {
+            self.edit_ui(ui, rect, &r)
         }
         if self.show_stats {
             let dt = ui.input(|i| i.stable_dt).max(1e-4);
@@ -1608,19 +1998,12 @@ impl Editor {
                 .values()
                 .filter(|o| o.rigidbody().is_some())
                 .count();
+            let (fps, ms) = (1.0 / dt, dt * 1000.0);
+            let (scripts, physics) = (self.stats.scripts, self.stats.physics);
+            let (objects, running) = (self.scene.objects.len(), self.scripts.running());
             let text = format!(
-                "{:.0} FPS  ({:.1} ms)\n\
- Scripts  {:.2} ms\n\
- Physics  {:.2} ms\n\
- Objects  {}\n\
- Rigidbodies  {bodies}\n\
- Running scripts  {}",
-                1.0 / dt,
-                dt * 1000.0,
-                self.stats.scripts,
-                self.stats.physics,
-                self.scene.objects.len(),
-                self.scripts.running()
+                "{fps:.0} FPS  ({ms:.1} ms)\nScripts  {scripts:.2} ms\nPhysics  {physics:.2} ms\n\
+                 Objects  {objects}\nRigidbodies  {bodies}\nRunning scripts  {running}"
             );
             let g = ui
                 .painter()
@@ -1678,14 +2061,14 @@ impl Editor {
             .inner_margin(egui::Margin::symmetric(6, 3))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.menu_button("[+]", |ui| {
+                    ui.menu_button("+", |ui| {
                         if ui.button("Script…").clicked() {
                             self.ask_new_script(None);
                             ui.close_menu()
                         }
                     });
                     ui.label(
-                        RichText::new(format!("$ ls -s assets/{}", FOLDERS[self.folder]))
+                        RichText::new(format!("assets/{}", FOLDERS[self.folder]))
                             .color(theme::BRIGHT),
                     );
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -1981,13 +2364,9 @@ impl Editor {
                                 });
                         }
                     } else {
-                        ui.label(
-                            RichText::new(
-                                "While playing, select an object to see its script variables. \
-Click beside a line number in the Script Editor to add a breakpoint.",
-                            )
-                            .color(theme::DIM),
-                        );
+                        let hint = "While playing, select an object to see its script variables. \
+                    Click beside a line number in the Script Editor to add a breakpoint.";
+                        ui.label(RichText::new(hint).color(theme::DIM));
                     }
                     if !self.scripts.watches.is_empty() {
                         egui::CollapsingHeader::new("Watches")
@@ -2063,6 +2442,21 @@ Click beside a line number in the Script Editor to add a breakpoint.",
                     ));
                     save = ui.button("Save (Ctrl+S)").clicked();
                     code = ui.button("Open in VS Code").clicked();
+                    ui.label(RichText::new("⌨ Keys").color(theme::CYAN))
+                        .on_hover_ui(|ui| {
+                            egui::Grid::new("script keys")
+                                .num_columns(2)
+                                .spacing([16.0, 2.0])
+                                .show(ui, |ui| {
+                                    for (k, what) in textkeys::HELP {
+                                        ui.label(
+                                            RichText::new(*k).monospace().color(theme::BRIGHT),
+                                        );
+                                        ui.label(*what);
+                                        ui.end_row()
+                                    }
+                                });
+                        });
                     ui.label(
                         RichText::new("click beside a line number to add a breakpoint")
                             .small()
@@ -2070,6 +2464,90 @@ Click beside a line number in the Script Editor to add a breakpoint.",
                     );
                 })
             });
+        let id = egui::Id::new(("script text", &s.path));
+        let problems = {
+            let hash = {
+                use std::hash::{Hash, Hasher};
+                let mut h = std::collections::hash_map::DefaultHasher::new();
+                s.text.hash(&mut h);
+                h.finish()
+            };
+            if s.checked != Some(hash) {
+                s.checked = Some(hash);
+                s.syntax = self.scripts.syntax(&s.text)
+            }
+            if self.log.len() < s.log_mark {
+                s.log_mark = 0
+            }
+            problems(s, self.scripts.error_at(&s.path), &self.log[s.log_mark..])
+        };
+        let mut jump = None;
+        // F8 / Shift+F8: on to the next or previous problem.
+        if !problems.is_empty() && ui.memory(|m| m.has_focus(id)) {
+            let back = ui.input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::F8));
+            if back || ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::F8)) {
+                let at = egui::TextEdit::load_state(ui.ctx(), id)
+                    .and_then(|st| st.cursor.char_range())
+                    .map_or(0, |r| r.primary.index);
+                let line = s.text.chars().take(at).filter(|c| *c == '\n').count() as u32 + 1;
+                let p = if back {
+                    problems
+                        .iter()
+                        .rev()
+                        .find(|p| p.line < line)
+                        .or(problems.last())
+                } else {
+                    problems.iter().find(|p| p.line > line).or(problems.first())
+                };
+                jump = p.cloned();
+            }
+        }
+        egui::TopBottomPanel::bottom(id.with("problems"))
+            .frame(
+                egui::Frame::new()
+                    .fill(theme::HEADER)
+                    .inner_margin(egui::Margin::symmetric(8, 4)),
+            )
+            .show_inside(ui, |ui| {
+                if problems.is_empty() {
+                    ui.label(RichText::new("✔ No problems").color(theme::DIM));
+                    return;
+                }
+                ui.label(
+                    RichText::new(format!(
+                        "✖ {} problem{}   (F8: next)",
+                        problems.len(),
+                        if problems.len() == 1 { "" } else { "s" }
+                    ))
+                    .color(theme::RED),
+                );
+                egui::ScrollArea::vertical()
+                    .max_height(80.0)
+                    .show(ui, |ui| {
+                        for p in &problems {
+                            let where_ = match p.col {
+                                Some(c) => format!("{}:{c}", p.line),
+                                None => p.line.to_string(),
+                            };
+                            let text = RichText::new(format!(
+                                "{where_:>7}  {}",
+                                p.text.lines().next().unwrap_or("")
+                            ))
+                            .monospace()
+                            .color(theme::TEXT);
+                            if ui
+                                .add(egui::Label::new(text).sense(Sense::click()))
+                                .on_hover_text(&p.text)
+                                .clicked()
+                            {
+                                jump = Some(p.clone())
+                            }
+                        }
+                    });
+            });
+        if let Some(p) = &jump {
+            textkeys::place(ui, id, &s.text, problem_span(&s.text, p.line, p.col).0)
+        }
         let dots = self.dbg.breakpoint_lines(&s.path);
         let here = self
             .shown_stop
@@ -2077,15 +2555,17 @@ Click beside a line number in the Script Editor to add a breakpoint.",
             .and_then(|st| st.frames.first())
             .filter(|f| f.path == debug::key(&s.path))
             .map(|f| f.line);
-        let goto = self.goto.take();
+        let goto = self.goto.take().or(jump.map(|p| p.line));
         egui::ScrollArea::both().auto_shrink(false).show(ui, |ui| {
             ui.horizontal_top(|ui| {
                 let (gutter, _) = ui.allocate_exact_size(egui::vec2(46.0, 1.0), Sense::hover());
                 let mut paint = |ui: &Ui, text: &str, _: f32| {
                     ui.fonts(|f| f.layout_job(highlight::job(text, 12.5)))
                 };
-                let id = egui::Id::new(("script text", &s.path));
                 let asked = s.popup.keys(ui, id, &mut s.text);
+                if textkeys::keys(ui, id, &mut s.text) {
+                    s.popup.close()
+                }
                 let out = egui::TextEdit::multiline(&mut s.text)
                     .id(id)
                     .code_editor()
@@ -2104,6 +2584,43 @@ Click beside a line number in the Script Editor to add a breakpoint.",
                 });
                 s.popup
                     .show(ui, id, &s.text, out.response.changed(), asked, cursor);
+                // Wavy lines under each mistake, and its message when the mouse is over that line.
+                for p in &problems {
+                    let (a, b) = problem_span(&s.text, p.line, p.col);
+                    let at = |i: usize| {
+                        out.galley
+                            .pos_from_ccursor(egui::text::CCursor::new(s.text[..i].chars().count()))
+                            .translate(out.galley_pos.to_vec2())
+                    };
+                    let (ra, rb) = (at(a), at(b));
+                    squiggle(
+                        ui.painter(),
+                        ra.left(),
+                        rb.left().max(ra.left() + 6.0),
+                        ra.bottom() - 1.0,
+                        theme::RED,
+                    );
+                    let row = Rect::from_min_max(
+                        pos2(gutter.left(), ra.top()),
+                        pos2(ui.clip_rect().right(), ra.bottom()),
+                    );
+                    ui.painter()
+                        .rect_filled(row, 0.0, theme::RED.gamma_multiply(0.07));
+                    if ui.rect_contains_pointer(row)
+                        && !ui.rect_contains_pointer(
+                            gutter.with_max_y(row.bottom()).with_min_y(row.top()),
+                        )
+                    {
+                        egui::show_tooltip_at_pointer(
+                            ui.ctx(),
+                            ui.layer_id(),
+                            id.with(("problem", p.line)),
+                            |ui| {
+                                ui.label(RichText::new(&p.text).color(theme::RED));
+                            },
+                        );
+                    }
+                }
                 let (mut line, mut first) = (1u32, true);
                 for row in &out.galley.rows {
                     let y = out.galley_pos.y + row.rect.top();
@@ -2135,12 +2652,13 @@ Click beside a line number in the Script Editor to add a breakpoint.",
                                 theme::RED.gamma_multiply(0.4),
                             );
                         }
+                        let bad = problems.iter().any(|p| p.line == line);
                         ui.painter().text(
                             r.right_center() - egui::vec2(6.0, 0.0),
                             egui::Align2::RIGHT_CENTER,
                             line,
                             egui::FontId::monospace(11.0),
-                            theme::DIM,
+                            if bad { theme::RED } else { theme::DIM },
                         );
                         if resp.clicked() {
                             toggle = Some(line)
@@ -2356,7 +2874,7 @@ Click beside a line number in the Script Editor to add a breakpoint.",
                     .add_enabled(
                         self.building.is_none(),
                         egui::Button::new(
-                            RichText::new(format!("[ build for {p:?} ]")).color(theme::BRIGHT),
+                            RichText::new(format!("Build for {p:?}")).color(theme::BRIGHT),
                         ),
                     )
                     .clicked()
@@ -2425,11 +2943,18 @@ Click beside a line number in the Script Editor to add a breakpoint.",
                     });
                 }
                 _ => {
+                    let what = self.unsaved(&a);
                     ui.heading("Save your changes first?");
-                    ui.label(
-                        "This scene has changes that aren't saved. \
-If you don't save, they will be lost.",
-                    );
+                    let leaving = match a {
+                        Ask::Quit => "Before you exit: ",
+                        Ask::CloseProject => "Before you close the project: ",
+                        _ => "",
+                    };
+                    ui.label(format!(
+                        "{leaving}{} {} changes that aren't saved. If you don't save, they will be lost.",
+                        what.join(" and "),
+                        if what.len() == 1 { "has" } else { "have" }
+                    ));
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
                         save = ui.button("Save").clicked();
@@ -2446,11 +2971,28 @@ If you don't save, they will be lost.",
                     self.say(Level::Warn, e)
                 }
             }
+            if matches!(a, Ask::SaveAs(_)) {
+                self.after_save = None
+            }
             return;
         }
         if save {
             self.stop();
-            // An untitled scene needs a name first; the Save As box takes over.
+            if self.script_dirty() {
+                self.save_script()
+            }
+            if self.script_dirty() {
+                return;
+            } // couldn't write it: the error is in the console
+            if !self.dirty() {
+                return self.run_ask(a);
+            }
+            // An untitled scene needs a name first; the Save As box takes over, then carries on.
+            if self.path.is_none() {
+                self.after_save = Some(a);
+                self.ask_save_as();
+                return;
+            }
             if self.save() {
                 self.run_ask(a)
             }
@@ -2496,9 +3038,12 @@ If you don't save, they will be lost.",
                 match self.new_file("assets/Scenes", name, "scene", "") {
                     Ok(p) => {
                         self.path = Some(p);
-                        self.save();
+                        let saved = self.save();
                         self.remember_scene();
-                        self.scan()
+                        self.scan();
+                        if let Some(next) = self.after_save.take().filter(|_| saved) {
+                            self.run_ask(next)
+                        }
                     }
                     Err(e) => {
                         self.ask_error = e;
@@ -2717,7 +3262,7 @@ impl eframe::App for App {
         let tint = if ed.mode == Mode::Edit {
             theme::BAR
         } else {
-            Color32::from_rgb(0x0E, 0x33, 0x1C)
+            theme::PLAY
         };
         egui::TopBottomPanel::top("play")
             .frame(egui::Frame::new().fill(tint).inner_margin(4))
@@ -2727,7 +3272,7 @@ impl eframe::App for App {
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     let scene = ed.path.as_deref().map_or("untitled".into(), file_stem);
-                    ui.label(RichText::new(format!("forge3d:~/{scene}$")).color(theme::BRIGHT));
+                    ui.label(RichText::new(scene).color(theme::BRIGHT));
                     let (text, col) = match ed.log.last() {
                         Some(l) => (
                             l.text.lines().next().unwrap_or("").to_string(),
@@ -2742,7 +3287,7 @@ impl eframe::App for App {
                             theme::DIM,
                         ),
                     };
-                    let max = (ui.available_width() - 24.0).max(20.0);
+                    let max = ui.available_width().max(20.0);
                     ui.scope(|ui| {
                         ui.set_max_width(max);
                         if ui
@@ -2756,16 +3301,6 @@ impl eframe::App for App {
                             ed.focus_tab = Some(Tab::Console)
                         }
                     });
-                    // A blinking cursor. It only asks for two redraws a second, and none in the
-                    // background.
-                    let t = ui.input(|i| i.time);
-                    let (r, _) = ui.allocate_exact_size(egui::vec2(8.0, 14.0), Sense::hover());
-                    if t % 1.0 < 0.5 || !ui.input(|i| i.focused) {
-                        ui.painter().rect_filled(r, 0.0, theme::BRIGHT);
-                    }
-                    if ui.input(|i| i.focused) {
-                        ui.ctx().request_repaint_after(Duration::from_millis(500))
-                    }
                 });
             });
         let style = theme::dock(&ctx.style());
@@ -2782,7 +3317,9 @@ impl eframe::App for App {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close)
         } else if ed.close_project {
             ctx.request_repaint()
-        } else if ctx.input(|i| i.viewport().close_requested()) && ed.dirty() {
+        } else if ctx.input(|i| i.viewport().close_requested())
+            && !ed.unsaved(&Ask::Quit).is_empty()
+        {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             ed.guarded(Ask::Quit);
         }

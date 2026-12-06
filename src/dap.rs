@@ -266,10 +266,16 @@ impl Session<'_> {
             "threads" => json!({"threads": [{"id": 1, "name": "Game"}]}),
             "stackTrace" => {
                 let frames = self.stop().map_or(vec![], |s| s.frames.clone());
-                let list: Vec<_> = frames.iter().enumerate().map(|(i, f)| json!({
-                    "id": i + 1, "name": f.name, "line": f.line, "column": 1,
-                    "source": {"name": f.path.rsplit('/').next(), "path": absolute(&f.path)},
-                })).collect();
+                let list: Vec<_> = frames
+                    .iter()
+                    .enumerate()
+                    .map(|(i, f)| {
+                        json!({
+                            "id": i + 1, "name": f.name, "line": f.line, "column": 1,
+                            "source": {"name": f.path.rsplit('/').next(), "path": absolute(&f.path)},
+                        })
+                    })
+                    .collect();
                 json!({"totalFrames": list.len(), "stackFrames": list})
             }
             "scopes" => {
@@ -277,9 +283,11 @@ impl Session<'_> {
                 let s = self
                     .stop()
                     .filter(|_| a["frameId"].as_u64().unwrap_or(1) == 1);
-                let list: Vec<_> = s.map_or(vec![], |s| s.scopes.clone()).into_iter().map(|(n, v)| {
-                    json!({"name": n, "variablesReference": self.unfold(v), "expensive": false})
-                }).collect();
+                let list: Vec<_> = s
+                    .map_or(vec![], |s| s.scopes.clone())
+                    .into_iter()
+                    .map(|(n, v)| json!({"name": n, "variablesReference": self.unfold(v), "expensive": false}))
+                    .collect();
                 json!({"scopes": list})
             }
             "variables" => {
@@ -495,8 +503,11 @@ fn Update() {
         let (path, _, port, start) = game("cond");
         let mut c = Client::new(port);
         c.ask("attach", json!({}));
-        c.ask("setBreakpoints", json!({"source": {"path": path}, "breakpoints": [
-            {"line": 11}, {"line": 13, "condition": "h > 100"}, {"line": 9, "logMessage": "n={this.n}"}]}));
+        c.ask(
+            "setBreakpoints",
+            json!({"source": {"path": path}, "breakpoints": [
+            {"line": 11}, {"line": 13, "condition": "h > 100"}, {"line": 9, "logMessage": "n={this.n}"}]}),
+        );
         let t = start(1);
         for i in ["0", "1"] {
             assert_eq!(c.line(), 11);

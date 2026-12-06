@@ -22,6 +22,9 @@ OnMouseDown() ~ The left button was pressed on this object.
 OnMouseDrag() ~ Every frame while it is held.
 OnMouseUp() ~ It was let go.
 OnMouseUpAsButton() ~ It was let go over the same object, like a button click.
+OnClick() ~ A UI Button on this object was clicked.
+OnValueChanged(value) ~ A Slider, Toggle or Input Field on this object changed. `value` is its number, true/false or text.
+OnEndEdit(text) ~ Typing in an Input Field on this object finished: Enter was pressed or it was left.
 
 # | Global functions | Script life | Available everywhere.
 Instantiate(object) ~ Copy an object, or make one from a prefab by its name. Add a position, or a position and a rotation, or a parent transform. Returns the new GameObject.
@@ -262,6 +265,63 @@ size ~ Size at the start.
 endSize ~ Size at the end.
 color ~ Colour at the start.
 endColor ~ Colour at the end.
+
+# text | Text | UI | Words on the screen. Get one with `GetComponent("Text")`. Make UI from GameObject > UI.
+text ~ What it says. Anything can go here: `text.text = "Score: " + score;` or just `text.text = score;`.
+fontSize ~ How big the letters are, in UI units.
+color ~ Colour of the letters.
+alignment ~ "Left", "Center" or "Right".
+raycastTarget ~ Does it catch clicks? A click on a button's label counts as a click on the button.
+enabled ~ Is it showing?
+
+# image | Image | UI | A coloured box or a picture on the screen. Get one with `GetComponent("Image")`.
+color ~ Its colour, or the tint of its picture.
+alpha ~ 1 is solid, 0 can't be seen.
+sprite ~ The picture's file, or () for a plain colour. Set it to a file name from assets/Textures.
+raycastTarget ~ Does it catch clicks?
+enabled ~ Is it showing?
+
+# button | Button | UI | Something to click. Pick functions to call under On Click in the Inspector. Scripts on the button's own object also get `OnClick()`.
+interactable ~ Can it be clicked? When off it is greyed out.
+isHovered ~ Is the pointer over it?
+enabled ~ Is it working?
+
+# slider | Slider | UI | A bar with a handle to drag. Get one with `GetComponent("Slider")`. Scripts on its object get `OnValueChanged(value)` as it moves.
+value ~ The number it is set to. Setting it from a script doesn't call On Value Changed.
+minValue ~ The number at the left end.
+maxValue ~ The number at the right end.
+normalizedValue ~ Where the handle is, from 0 at the left to 1 at the right.
+wholeNumbers ~ Only whole numbers?
+interactable ~ Can it be dragged?
+enabled ~ Is it working?
+
+# toggle | Toggle | UI | A box that is ticked or not. Get one with `GetComponent("Toggle")`. Scripts on its object get `OnValueChanged(isOn)` when it is clicked.
+isOn ~ Is it ticked?
+interactable ~ Can it be clicked?
+enabled ~ Is it working?
+
+# inputField | InputField | UI | A box to type into. Get one with `GetComponent("InputField")`. Scripts on its object get `OnValueChanged(text)` as it is typed in and `OnEndEdit(text)` on Enter or when it is left.
+text ~ What has been typed.
+placeholder ~ The faded hint shown while it is empty.
+characterLimit ~ The most characters it takes. 0 for no limit.
+isFocused ~ Is it being typed in?
+ActivateInputField() ~ Start typing in it, as if it had been clicked.
+DeactivateInputField() ~ Stop typing in it.
+interactable ~ Can it be typed in?
+enabled ~ Is it working?
+
+# rectTransform | RectTransform | UI | Where a UI element sits in its parent. Get one with `GetComponent("RectTransform")`. Vectors use x and y; z is ignored.
+anchoredPosition ~ From the anchors to the pivot, in UI units. y goes up.
+sizeDelta ~ The size. Where the anchors are apart, how much bigger than the space between them.
+anchorMin ~ Where the bottom left corner is pinned, as a fraction of the parent: Vector3(0, 0, 0) is bottom left.
+anchorMax ~ Where the top right corner is pinned.
+pivot ~ The point that anchoredPosition places, as a fraction of the element's size.
+rect ~ Where it ended up: x, y, width and height in UI units, counted from the top left of the canvas.
+
+# canvas | Canvas | UI | The screen area that UI elements are drawn on.
+scaleFactor ~ How big one UI unit is, with Constant Pixel Size.
+sortingOrder ~ Canvases with a higher order are drawn on top.
+enabled ~ Is it showing?
 
 # RenderSettings | RenderSettings | Graphics | Sky, fog and ambient light.
 skyColor ~ Colour above.

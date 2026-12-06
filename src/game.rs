@@ -1,6 +1,6 @@
 //! One running game. The editor's Play mode and built games both use this.
 
-use crate::{physics::Physics, scene::*, script::*};
+use crate::{canvas, physics::Physics, scene::*, script::*};
 use eframe::egui::{self, pos2, Color32, Rect, Ui};
 use std::time::Instant;
 
@@ -50,6 +50,11 @@ impl Sim {
             self.accum = 0.0
         } // can't keep up: drop time instead of spiralling
         let t = Instant::now();
+        // UI buttons are clicked before Update, like Unity's event system.
+        let clicks = canvas::interact(&mut self.scene, &self.input);
+        if !clicks.is_empty() {
+            self.scripts.send(&mut self.scene, &self.input, dt, &clicks)
+        }
         for f in ["Update", "LateUpdate", "OnGUI"] {
             self.scripts.run(f, &mut self.scene, &self.input, dt)
         }
@@ -209,7 +214,18 @@ pub fn cursor(ctx: &egui::Context, locked: bool, hidden: bool, last: &mut (bool,
     }
     *last = want;
 }
-
+/// Show the scene's UI, then what OnGUI drew on top.
+pub fn draw_ui(
+    ui: &Ui,
+    rect: Rect,
+    scene: &Scene,
+    gui: &[Draw],
+    mut picture: impl FnMut(&str) -> Option<egui::TextureId>,
+) {
+    let placed = canvas::layout(scene, glam::vec2(rect.width(), rect.height()));
+    draw_gui(ui, rect, &canvas::draws(scene, &placed), &mut picture);
+    draw_gui(ui, rect, gui, picture);
+}
 /// Show what OnGUI drew.
 pub fn draw_gui(
     ui: &Ui,

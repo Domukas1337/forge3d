@@ -157,7 +157,8 @@ mod tests {
         let code = concat!(
             include_str!("bind.rs"),
             include_str!("script.rs"),
-            include_str!("game.rs")
+            include_str!("game.rs"),
+            include_str!("canvas.rs")
         );
         for s in sections() {
             assert!(!s.entries.is_empty(), "{}", s.title);
@@ -234,6 +235,7 @@ mod tests {
     fn properties_can_be_read_in_a_script() {
         // Reads every property, so a wrong name in the list is caught.
         let mut src = String::from("fn Update() { let vector = Vector3(1, 2, 3); let quaternion = Quaternion.identity; let script = gameObject.GetComponent(gameObject.GetComponent(\"Transform\").name);\n");
+        src += "let ui = GameObject.Find(\"UI\"); let text = GameObject.Find(\"Label\").GetComponent(\"Text\"); let image = ui.GetComponent(\"Image\"); let button = ui.GetComponent(\"Button\"); let rectTransform = ui.GetComponent(\"RectTransform\"); let canvas = GameObject.Find(\"Canvas\").GetComponent(\"Canvas\"); let slider = GameObject.Find(\"Slider\").GetComponent(\"Slider\"); let toggle = GameObject.Find(\"Toggle\").GetComponent(\"Toggle\"); let inputField = GameObject.Find(\"Field\").GetComponent(\"InputField\");\n";
         for s in sections()
             .iter()
             .filter(|s| !matches!(s.owner, "" | "fn" | "script"))
@@ -268,6 +270,22 @@ mod tests {
             Kind::script(&p.to_string_lossy()),
         ] {
             sc.get_mut(id).unwrap().add(k);
+        }
+        let canvas = sc.create("Canvas", vec![Kind::canvas()]);
+        let ui = sc.create(
+            "UI",
+            vec![Kind::rect(100.0, 30.0), Kind::image(), Kind::button()],
+        );
+        let label = sc.create("Label", vec![Kind::rect_stretched(), Kind::text("Hi")]);
+        sc.set_parent(ui, Some(canvas));
+        sc.set_parent(label, Some(ui));
+        for (name, k) in [
+            ("Slider", Kind::slider()),
+            ("Toggle", Kind::toggle()),
+            ("Field", Kind::input_field()),
+        ] {
+            let c = sc.create(name, vec![Kind::rect(100.0, 20.0), k]);
+            sc.set_parent(c, Some(canvas));
         }
         h.run(
             "Update",

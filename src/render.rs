@@ -764,6 +764,8 @@ impl Renderer {
         let mut g = Globals::zeroed();
         let mut n = 0;
         let mut has_shadow = false;
+        // The sun drawn in the sky: the shadow-casting directional light, or else the first directional one.
+        let mut sun: Option<usize> = None;
         for (&id, o) in &scene.objects {
             let Some(l) = o.light() else { continue };
             if n == MAX_LIGHTS || !scene.is_active(id) {
@@ -777,6 +779,9 @@ impl Renderer {
             };
             let half = (l.spot_angle.clamp(1.0, 179.0) * 0.5).to_radians();
             let shadow = l.kind == LightKind::Directional && l.shadows && !has_shadow;
+            if l.kind == LightKind::Directional && (sun.is_none() || shadow) {
+                sun = Some(n)
+            }
             if shadow {
                 has_shadow = true;
                 g.shadow_vp = shadow_matrix(view, dir);
@@ -792,9 +797,13 @@ impl Renderer {
         g.vp = vp;
         g.inv_vp = vp.inverse();
         g.cam = view.pos.extend(1.0);
-        g.sky = Vec3::from(scene.env.sky).extend(0.0);
-        g.horizon = Vec3::from(scene.env.horizon).extend(0.0);
-        g.ground = Vec3::from(scene.env.ground).extend(0.0);
+        g.sky = Vec3::from(scene.env.sky).extend(scene.env.exposure.max(0.0));
+        g.horizon = Vec3::from(scene.env.horizon).extend(scene.env.tone_mapping as u32 as f32);
+        g.ground = Vec3::from(scene.env.ground).extend(if scene.env.sun {
+            sun.map_or(0.0, |i| i as f32 + 1.0)
+        } else {
+            0.0
+        });
         g.misc = vec4(n as f32, scene.env.ambient, 5.0 / size[1] as f32, aspect);
         g.fog = Vec3::from(scene.env.fog_color).extend(if scene.env.fog {
             scene.env.fog_density.max(0.0)

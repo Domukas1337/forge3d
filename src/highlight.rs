@@ -34,7 +34,7 @@ const CALLBACKS: &str = " \
     Awake OnEnable Start Update LateUpdate FixedUpdate OnGUI OnDisable OnDestroy \
     OnApplicationQuit OnCollisionEnter OnCollisionStay OnCollisionExit OnTriggerEnter \
     OnTriggerStay OnTriggerExit OnMouseDown OnMouseUp OnMouseUpAsButton OnMouseEnter \
-    OnMouseExit OnMouseOver OnMouseDrag ";
+    OnMouseExit OnMouseOver OnMouseDrag OnClick OnValueChanged OnEndEdit ";
 
 /// Splits code into coloured pieces. Every byte lands in exactly one piece, in order.
 pub fn pieces(src: &str) -> Vec<(Kind, &str)> {
@@ -165,12 +165,12 @@ pub fn color(k: Kind) -> Color32 {
         Kind::Plain => theme::TEXT,
         Kind::Comment => theme::DIM,
         Kind::Text => theme::YELLOW,
-        Kind::Number | Kind::Constant => Color32::from_rgb(0xFF, 0x8F, 0x5A),
-        Kind::Keyword => Color32::from_rgb(0xE0, 0x7B, 0xF0),
+        Kind::Number | Kind::Constant => Color32::from_rgb(0xF0, 0xA2, 0x7A),
+        Kind::Keyword => theme::BRIGHT,
         Kind::Engine => theme::CYAN,
-        Kind::Function => Color32::from_rgb(0x7F, 0xB4, 0xFF),
-        Kind::Property => Color32::from_rgb(0x9C, 0xE8, 0xC8),
-        Kind::Symbol => Color32::from_rgb(0x8F, 0xA8, 0x97),
+        Kind::Function => Color32::from_rgb(0x8E, 0xC5, 0xFF),
+        Kind::Property => Color32::from_rgb(0xE6, 0xC3, 0xD0),
+        Kind::Symbol => Color32::from_rgb(0xB8, 0xA0, 0xAA),
     }
 }
 

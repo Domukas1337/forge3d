@@ -7,6 +7,7 @@ mod api;
 mod audio;
 mod bind;
 mod build;
+mod canvas;
 mod complete;
 mod dap;
 mod debug;
@@ -22,6 +23,7 @@ mod project;
 mod render;
 mod scene;
 mod script;
+mod textkeys;
 mod theme;
 mod viewport;
 

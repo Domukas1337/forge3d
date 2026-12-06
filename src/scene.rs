@@ -345,6 +345,147 @@ impl ParticleSystem {
         self.live.retain(|p| p.age < p.life);
     }
 }
+// ---- UI, as in Unity's uGUI: a Canvas covers the screen and the elements under it are laid out by RectTransforms ----
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub enum ScaleMode {
+    ConstantPixelSize,
+    ScaleWithScreenSize,
+}
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Canvas {
+    pub scale_mode: ScaleMode,
+    /// Constant Pixel Size: how big one UI unit is.
+    pub scale: f32,
+    /// Scale With Screen Size: the screen size the layout was made for.
+    pub reference: Vec2,
+    /// 0 follows the width, 1 the height, in between a mix.
+    pub match_height: f32,
+    /// Canvases with a higher order are drawn on top.
+    pub sort_order: i32,
+}
+/// Where a UI element sits inside its parent. All in UI units, with y going up, like Unity.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct RectTransform {
+    /// Where the corners are pinned, as fractions of the parent: 0,0 is bottom left, 1,1 top right.
+    pub anchor_min: Vec2,
+    pub anchor_max: Vec2,
+    /// The point of the element that `position` places, as a fraction of its size.
+    pub pivot: Vec2,
+    /// From the anchors to the pivot.
+    pub position: Vec2,
+    /// The size, on top of the space between the anchors.
+    pub size: Vec2,
+}
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct UiImage {
+    pub color: [f32; 3],
+    pub alpha: f32,
+    /// A picture to show, or nothing for a plain colour.
+    pub texture: Option<String>,
+    /// Does it catch clicks?
+    pub raycast_target: bool,
+}
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub enum TextAlign {
+    Left,
+    Center,
+    Right,
+}
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct UiText {
+    pub text: String,
+    pub size: f32,
+    pub color: [f32; 3],
+    pub align: TextAlign,
+    pub raycast_target: bool,
+}
+/// A function to call when a UI control is used: clicked, dragged, switched or typed in.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct OnClick {
+    pub target: Option<Id>,
+    pub function: String,
+}
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct UiButton {
+    pub interactable: bool,
+    /// How the button's Image is tinted in each state.
+    pub normal: [f32; 3],
+    pub highlighted: [f32; 3],
+    pub pressed: [f32; 3],
+    pub disabled: [f32; 3],
+    pub on_click: Vec<OnClick>,
+    #[serde(skip)]
+    pub hovered: bool,
+    #[serde(skip)]
+    pub held: bool,
+}
+impl UiButton {
+    /// The tint for the state it is in, and how see-through it is.
+    pub fn tint(&self) -> ([f32; 3], f32) {
+        if !self.interactable {
+            (self.disabled, 0.5)
+        } else if self.held && self.hovered {
+            (self.pressed, 1.0)
+        } else if self.hovered {
+            (self.highlighted, 1.0)
+        } else {
+            (self.normal, 1.0)
+        }
+    }
+}
+/// A bar with a handle to drag, for a number between `min` and `max`.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct UiSlider {
+    pub interactable: bool,
+    pub min: f32,
+    pub max: f32,
+    pub value: f32,
+    /// Only whole numbers: 0, 1, 2…
+    pub whole_numbers: bool,
+    pub background: [f32; 3],
+    pub fill: [f32; 3],
+    pub handle: [f32; 3],
+    /// Called with the new value as it changes.
+    pub on_value_changed: Vec<OnClick>,
+    #[serde(skip)]
+    pub hovered: bool,
+    #[serde(skip)]
+    pub held: bool,
+}
+/// A box that is ticked or not. Its label is a Text below it in the hierarchy.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct UiToggle {
+    pub interactable: bool,
+    pub is_on: bool,
+    pub box_color: [f32; 3],
+    pub check_color: [f32; 3],
+    /// Called with true or false when it is switched.
+    pub on_value_changed: Vec<OnClick>,
+    #[serde(skip)]
+    pub hovered: bool,
+    #[serde(skip)]
+    pub held: bool,
+}
+/// A box to type text into. Its background is an Image on the same object.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct UiInput {
+    pub interactable: bool,
+    pub text: String,
+    /// Shown, faded, while the box is empty.
+    pub placeholder: String,
+    /// The most characters it takes; 0 for no limit.
+    pub character_limit: u32,
+    /// Show stars instead of the letters.
+    pub password: bool,
+    pub size: f32,
+    pub color: [f32; 3],
+    /// Called with the text each time it changes.
+    pub on_value_changed: Vec<OnClick>,
+    /// Called with the text when Enter is pressed or the box is left.
+    pub on_end_edit: Vec<OnClick>,
+    #[serde(skip)]
+    pub focused: bool,
+}
 
 /// A script variable that can be changed in the Inspector.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -376,6 +517,14 @@ pub enum Kind {
     AudioSource(AudioSource),
     CharacterController(CharacterController),
     ParticleSystem(ParticleSystem),
+    Canvas(Canvas),
+    RectTransform(RectTransform),
+    Image(UiImage),
+    Text(UiText),
+    Button(UiButton),
+    Slider(UiSlider),
+    Toggle(UiToggle),
+    InputField(UiInput),
 }
 
 /// A part of an object that gives it an ability.
@@ -526,7 +675,104 @@ impl Kind {
             seed: 0,
         })
     }
-
+    pub fn canvas() -> Self {
+        Kind::Canvas(Canvas {
+            scale_mode: ScaleMode::ConstantPixelSize,
+            scale: 1.0,
+            reference: vec2(800.0, 600.0),
+            match_height: 0.5,
+            sort_order: 0,
+        })
+    }
+    /// Centred in its parent, this big.
+    pub fn rect(w: f32, h: f32) -> Self {
+        Kind::RectTransform(RectTransform {
+            anchor_min: Vec2::splat(0.5),
+            anchor_max: Vec2::splat(0.5),
+            pivot: Vec2::splat(0.5),
+            position: Vec2::ZERO,
+            size: vec2(w, h),
+        })
+    }
+    /// Covering its whole parent.
+    pub fn rect_stretched() -> Self {
+        Kind::RectTransform(RectTransform {
+            anchor_min: Vec2::ZERO,
+            anchor_max: Vec2::ONE,
+            pivot: Vec2::splat(0.5),
+            position: Vec2::ZERO,
+            size: Vec2::ZERO,
+        })
+    }
+    pub fn image() -> Self {
+        Kind::Image(UiImage {
+            color: [1.0; 3],
+            alpha: 1.0,
+            texture: None,
+            raycast_target: true,
+        })
+    }
+    pub fn text(t: &str) -> Self {
+        Kind::Text(UiText {
+            text: t.into(),
+            size: 14.0,
+            color: [0.032; 3],
+            align: TextAlign::Center,
+            raycast_target: true,
+        })
+    }
+    pub fn button() -> Self {
+        Kind::Button(UiButton {
+            interactable: true,
+            normal: [1.0; 3],
+            highlighted: [0.91; 3],
+            pressed: [0.58; 3],
+            disabled: [0.58; 3],
+            on_click: vec![],
+            hovered: false,
+            held: false,
+        })
+    }
+    pub fn slider() -> Self {
+        Kind::Slider(UiSlider {
+            interactable: true,
+            min: 0.0,
+            max: 1.0,
+            value: 0.0,
+            whole_numbers: false,
+            background: [0.32; 3],
+            fill: [0.85; 3],
+            handle: [1.0; 3],
+            on_value_changed: vec![],
+            hovered: false,
+            held: false,
+        })
+    }
+    pub fn toggle() -> Self {
+        Kind::Toggle(UiToggle {
+            interactable: true,
+            is_on: true,
+            box_color: [1.0; 3],
+            check_color: [0.032; 3],
+            on_value_changed: vec![],
+            hovered: false,
+            held: false,
+        })
+    }
+    pub fn input_field() -> Self {
+        Kind::InputField(UiInput {
+            interactable: true,
+            text: String::new(),
+            placeholder: "Enter text...".into(),
+            character_limit: 0,
+            password: false,
+            size: 14.0,
+            color: [0.032; 3],
+            on_value_changed: vec![],
+            on_end_edit: vec![],
+            focused: false,
+        })
+    }
     /// A component by the name scripts use for it.
     pub fn by_name(name: &str) -> Option<Self> {
         Some(match name {
@@ -544,6 +790,14 @@ impl Kind {
             "AudioSource" => Kind::audio(),
             "CharacterController" => Kind::character(),
             "ParticleSystem" => Kind::particles(),
+            "Canvas" => Kind::canvas(),
+            "RectTransform" => Kind::rect(100.0, 100.0),
+            "Image" => Kind::image(),
+            "Text" => Kind::text("New Text"),
+            "Button" => Kind::button(),
+            "Slider" => Kind::slider(),
+            "Toggle" => Kind::toggle(),
+            "InputField" => Kind::input_field(),
             _ => return None,
         })
     }
@@ -574,6 +828,14 @@ impl Kind {
                 ColliderShape::Mesh { .. } => "Mesh Collider".into(),
             },
             Kind::Script(s) => format!("{} (Script)", file_stem(&s.path)),
+            Kind::Canvas(_) => "Canvas".into(),
+            Kind::RectTransform(_) => "Rect Transform".into(),
+            Kind::Image(_) => "Image".into(),
+            Kind::Text(_) => "Text".into(),
+            Kind::Button(_) => "Button".into(),
+            Kind::Slider(_) => "Slider".into(),
+            Kind::Toggle(_) => "Toggle".into(),
+            Kind::InputField(_) => "Input Field".into(),
         }
     }
 
@@ -581,6 +843,12 @@ impl Kind {
     fn slot(&self) -> String {
         match self {
             Kind::Collider(_) => "Collider".into(),
+            // Like Unity, one object draws one thing.
+            Kind::Image(_) | Kind::Text(_) => "Graphic".into(),
+            // And one control.
+            Kind::Button(_) | Kind::Slider(_) | Kind::Toggle(_) | Kind::InputField(_) => {
+                "Selectable".into()
+            }
             Kind::Script(s) => format!("script:{}", s.path),
             k => k.name(),
         }
@@ -640,6 +908,14 @@ impl GameObject {
         audio audio_mut AudioSource AudioSource;
         character character_mut CharacterController CharacterController;
         particles particles_mut ParticleSystem ParticleSystem;
+        canvas canvas_mut Canvas Canvas;
+        rect rect_mut RectTransform RectTransform;
+        image image_mut Image UiImage;
+        text text_mut Text UiText;
+        button button_mut Button UiButton;
+        slider slider_mut Slider UiSlider;
+        toggle toggle_mut Toggle UiToggle;
+        input_field input_field_mut InputField UiInput;
     }
 
     /// Returns false if an equivalent component is already attached.
@@ -665,6 +941,18 @@ pub struct Environment {
     pub fog_color: [f32; 3],
     #[serde(default)]
     pub fog_density: f32,
+    /// Brightness of the whole picture.
+    #[serde(default = "one")]
+    pub exposure: f32,
+    /// Roll off very bright light smoothly instead of clipping it to white.
+    #[serde(default = "yes")]
+    pub tone_mapping: bool,
+    /// Draw the sun and its glow in the sky, in the direction of the main directional light.
+    #[serde(default = "yes")]
+    pub sun: bool,
+}
+fn yes() -> bool {
+    true
 }
 
 impl Default for Environment {
@@ -677,6 +965,9 @@ impl Default for Environment {
             fog: false,
             fog_color: [0.52, 0.64, 0.75],
             fog_density: 0.02,
+            exposure: 1.0,
+            tone_mapping: true,
+            sun: true,
         }
     }
 }
@@ -716,7 +1007,21 @@ impl Scene {
     pub fn get(&self, id: Id) -> Option<&GameObject> {
         self.objects.get(&id)
     }
-
+    /// The Canvas this object is on or under, if any.
+    pub fn canvas_of(&self, id: Id) -> Option<Id> {
+        let mut at = Some(id);
+        while let Some(i) = at {
+            let o = self.get(i)?;
+            if o.components
+                .iter()
+                .any(|c| matches!(c.kind, Kind::Canvas(_)))
+            {
+                return Some(i);
+            }
+            at = o.parent;
+        }
+        None
+    }
     pub fn get_mut(&mut self, id: Id) -> Option<&mut GameObject> {
         self.objects.get_mut(&id)
     }
