@@ -1,6 +1,10 @@
 //! The script debugger: breakpoints, stepping and what VS Code or the Debug tab sees while paused.
+
 use crate::{scene::Scene, script::Level};
-use rhai::{debugger::DebuggerCommand, ASTNode, Dynamic, Engine, EvalAltResult, EvalContext, Position, Scope, Stmt};
+use rhai::{
+    debugger::DebuggerCommand, ASTNode, Dynamic, Engine, EvalAltResult, EvalContext, Position,
+    Scope, Stmt,
+};
 use serde_json::{json, Value};
 use std::{
     cell::{Cell, RefCell},
@@ -8,17 +12,24 @@ use std::{
     sync::{mpsc::Sender, Arc, Condvar, Mutex, MutexGuard},
 };
 
+/// A line in a script file.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Loc {
     pub path: String,
     pub line: u32,
 }
+
+/// Where to stop. It can have a condition, or write a message instead of stopping.
 #[derive(Clone, Default, Debug, PartialEq)]
 pub struct Breakpoint {
     pub condition: Option<String>,
     pub log: Option<String>,
 }
+
+/// Breakpoints by file, then by line.
 pub type Breakpoints = BTreeMap<String, BTreeMap<u32, Breakpoint>>;
+
+/// A variable as shown to the person debugging.
 #[derive(Clone, Debug, Default)]
 pub struct Var {
     pub name: String,
@@ -26,12 +37,16 @@ pub struct Var {
     pub kind: String,
     pub children: Vec<Var>,
 }
+
+/// One function on the call stack.
 #[derive(Clone, Debug)]
 pub struct Frame {
     pub name: String,
     pub path: String,
     pub line: u32,
 }
+
+/// A paused script: why it stopped, and what can be seen there.
 #[derive(Clone)]
 pub struct Stop {
     pub reason: &'static str,
@@ -39,6 +54,8 @@ pub struct Stop {
     pub scopes: Vec<(&'static str, Vec<Var>)>,
     pub scene: Scene,
 }
+
+/// How far to run before stopping again.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Step {
     Run,
@@ -46,16 +63,21 @@ pub enum Step {
     Into,
     Out,
 }
+
+/// Something to do while a script is paused.
 pub enum Cmd {
     Go(Step),
     Eval(String, Sender<Result<Var, String>>),
 }
+
+/// Something VS Code asks the editor to do.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Control {
     Play,
     Stop,
 }
 
+/// What the debugger knows. Shared between threads.
 #[derive(Default)]
 pub struct State {
     /// Set in VS Code. Forgotten when it disconnects.
@@ -72,6 +94,8 @@ pub struct State {
     pause: bool,
     abort: bool,
 }
+
+/// The debugger. The game, the editor and VS Code all use the same one.
 #[derive(Default)]
 pub struct Dbg {
     state: Mutex<State>,
@@ -88,10 +112,12 @@ thread_local! {
     static IN_CALL: Cell<bool> = const { Cell::new(false) };
     static TRAIL: RefCell<Trail> = RefCell::default();
 }
+
 /// Only threads that call this can be paused. The window's own thread must never wait.
 pub fn allow_stops() {
     MAY_STOP.set(true)
 }
+
 pub fn can_stop() -> bool {
     MAY_STOP.get()
 }
@@ -102,11 +128,16 @@ pub fn key(path: &str) -> String {
     let cwd = std::env::current_dir()
         .and_then(std::fs::canonicalize)
         .unwrap_or_default();
-    full.strip_prefix(&cwd).unwrap_or(&full).to_string_lossy().into_owned()
+    full.strip_prefix(&cwd)
+        .unwrap_or(&full)
+        .to_string_lossy()
+        .into_owned()
 }
+
 pub fn absolute(path: &str) -> String {
     std::fs::canonicalize(path).map_or_else(|_| path.into(), |p| p.to_string_lossy().into_owned())
 }
+
 /// Lines of a script where a breakpoint can stop.
 pub fn stop_lines(text: &str) -> Vec<u32> {
     let mut en = Engine::new();
@@ -135,6 +166,7 @@ impl Dbg {
     pub fn lock(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
+
     pub fn wake(&self) {
         if let Ok(w) = self.wake.lock() {
             if let Some(w) = &*w {
@@ -142,28 +174,41 @@ impl Dbg {
             }
         }
     }
+
     /// Is there any reason to run scripts under the debugger? If not, they run at full speed.
     pub fn active(&self) -> bool {
         let s = self.lock();
-        s.client.is_some() || s.pause || s.step.is_some() || !s.remote.is_empty() || !s.local.is_empty()
+        s.client.is_some()
+            || s.pause
+            || s.step.is_some()
+            || !s.remote.is_empty()
+            || !s.local.is_empty()
     }
+
     pub fn attached(&self) -> bool {
         self.lock().client.is_some()
     }
+
     pub fn send(&self, kind: &str, body: Value) {
         if let Some(c) = &self.lock().client {
             let _ = c.send(json!({"type": "event", "event": kind, "body": body}));
         }
     }
+
     pub fn output(&self, level: Level, text: &str, loc: Option<&Loc>) {
-        let mut b =
-            json!({"category": if level == Level::Info { "stdout" } else { "stderr" }, "output": format!("{text}\n")});
+        let category = if level == Level::Info {
+            "stdout"
+        } else {
+            "stderr"
+        };
+        let mut b = json!({"category": category, "output": format!("{text}\n")});
         if let Some(l) = loc {
             b["source"] = json!({"name": l.path.rsplit('/').next(), "path": absolute(&l.path)});
             b["line"] = json!(l.line);
         }
         self.send("output", b);
     }
+
     /// The project is closing: say goodbye to VS Code and forget its breakpoints.
     pub fn close_project(&self) {
         self.send("terminated", json!({}));
@@ -173,6 +218,7 @@ impl Dbg {
         s.controls.clear();
         s.closed = true;
     }
+
     pub fn toggle_local(&self, path: &str, line: u32) {
         let mut s = self.lock();
         let m = s.local.entry(key(path)).or_default();
@@ -181,6 +227,7 @@ impl Dbg {
         }
         s.local.retain(|_, m| !m.is_empty());
     }
+
     pub fn breakpoint_lines(&self, path: &str) -> Vec<u32> {
         let (s, k) = (self.lock(), key(path));
         s.local
@@ -190,10 +237,12 @@ impl Dbg {
             .flat_map(|m| m.keys().copied())
             .collect()
     }
+
     /// Stop at the next line any script runs.
     pub fn pause(&self) {
         self.lock().pause = true
     }
+
     /// Continue or step. Does nothing unless paused.
     pub fn go(&self, step: Step) {
         let mut s = self.lock();
@@ -202,6 +251,7 @@ impl Dbg {
             self.woken.notify_all()
         }
     }
+
     /// Ask for a value while paused. The answer arrives on `to`.
     pub fn eval(&self, expr: String, to: Sender<Result<Var, String>>) {
         let mut s = self.lock();
@@ -212,11 +262,13 @@ impl Dbg {
             let _ = to.send(Err("Pause the game first".into()));
         }
     }
+
     /// Make every running script give up, so the game can end even while paused.
     pub fn abort(&self) {
         self.lock().abort = true;
         self.woken.notify_all()
     }
+
     /// Forget stepping and pausing left over from the last run.
     pub fn fresh(&self) {
         let mut s = self.lock();
@@ -224,6 +276,7 @@ impl Dbg {
         s.commands.clear();
         s.stopped = None;
     }
+
     /// Wraps one call from the engine into a script, e.g. Update.
     pub fn in_call<R>(&self, f: impl FnOnce() -> R) -> R {
         TRAIL.with_borrow_mut(|t| t.0.clear());
@@ -240,6 +293,7 @@ impl Dbg {
         IN_CALL.set(false);
         r
     }
+
     /// Decides whether to stop at this line.
     fn visit(
         &self,
@@ -265,11 +319,15 @@ impl Dbg {
             ASTNode::Expr(e) => e as *const _ as usize,
             _ => return Ok(()),
         };
-        // One stop per line, however many expressions are on it - but a loop coming round again counts.
+
+        // One stop per line, however many expressions are on it - but a loop coming round again
+        // counts.
         let new_line = TRAIL.with_borrow_mut(|t| {
             let deeper = t.0.len() < depth;
             t.0.resize(depth, (0, 0));
-            let Some(last) = t.0.last_mut() else { return false };
+            let Some(last) = t.0.last_mut() else {
+                return false;
+            };
             if deeper || last.0 != line {
                 *last = (line, ptr);
                 true
@@ -313,7 +371,10 @@ impl Dbg {
                         self.output(
                             Level::Error,
                             &format!("Breakpoint condition '{c}': {e}"),
-                            Some(&Loc { path: src.into(), line }),
+                            Some(&Loc {
+                                path: src.into(),
+                                line,
+                            }),
                         );
                         true
                     }
@@ -322,7 +383,14 @@ impl Dbg {
             match (&bp.log, yes) {
                 (Some(t), true) => {
                     let t = interpolate(cx, t);
-                    self.output(Level::Info, &t, Some(&Loc { path: src.into(), line }))
+                    self.output(
+                        Level::Info,
+                        &t,
+                        Some(&Loc {
+                            path: src.into(),
+                            line,
+                        }),
+                    )
                 }
                 (None, true) => why = Some("breakpoint"),
                 _ => {}
@@ -333,6 +401,9 @@ impl Dbg {
             None => Ok(()),
         }
     }
+
+    /// Holds the script here until someone says to go on.
+    #[allow(clippy::too_many_arguments)]
     fn wait(
         &self,
         cx: &mut EvalContext,
@@ -343,10 +414,16 @@ impl Dbg {
         pos: Position,
         info: Info,
     ) -> Result<(), Box<EvalAltResult>> {
-        // Each call on the stack knows where it was called from, which is the line its caller is on.
+        // Each call on the stack knows where it was called from, which is the line its caller is
+        // on.
         let mut frames = vec![];
         let mut at = line;
-        for f in cx.debugger().map_or(&[][..], |d| d.call_stack()).iter().rev() {
+        for f in cx
+            .debugger()
+            .map_or(&[][..], |d| d.call_stack())
+            .iter()
+            .rev()
+        {
             frames.push(Frame {
                 name: f.fn_name.to_string(),
                 path: src.into(),
@@ -359,12 +436,20 @@ impl Dbg {
             locals.retain(|l| l.name != n); // hidden by a newer variable with the same name
             locals.push((info.describe)(n, &v, 0));
         }
-        let this = cx.this_ptr().map_or(vec![], |t| (info.describe)("this", t, 0).children);
-        let scopes = vec![("Locals", locals), ("this", this), ("GameObject", (info.object)())];
+        let this = cx
+            .this_ptr()
+            .map_or(vec![], |t| (info.describe)("this", t, 0).children);
+        let scopes = vec![
+            ("Locals", locals),
+            ("this", this),
+            ("GameObject", (info.object)()),
+        ];
         {
             let mut s = self.lock();
             if s.abort {
-                return Err(EvalAltResult::ErrorTerminated("the game was stopped".into(), pos).into());
+                return Err(
+                    EvalAltResult::ErrorTerminated("the game was stopped".into(), pos).into(),
+                );
             }
             (s.pause, s.step) = (false, None);
             s.commands.clear();
@@ -387,7 +472,9 @@ impl Dbg {
             }
             if s.abort {
                 s.stopped = None;
-                return Err(EvalAltResult::ErrorTerminated("the game was stopped".into(), pos).into());
+                return Err(
+                    EvalAltResult::ErrorTerminated("the game was stopped".into(), pos).into(),
+                );
             }
             match s.commands.pop_front() {
                 Some(Cmd::Go(k)) => {
@@ -402,7 +489,10 @@ impl Dbg {
                 None => {}
             }
         }
-        self.send("continued", json!({"threadId": 1, "allThreadsContinued": true}));
+        self.send(
+            "continued",
+            json!({"threadId": 1, "allThreadsContinued": true}),
+        );
         self.wake();
         Ok(())
     }
@@ -415,6 +505,7 @@ pub struct Info {
     pub object: fn() -> Vec<Var>,
     pub scene: fn() -> Scene,
 }
+
 pub fn install(en: &mut Engine, dbg: Arc<Dbg>, info: Info) {
     #[allow(deprecated)]
     en.register_debugger(
@@ -439,6 +530,7 @@ fn evaluate(cx: &EvalContext, expr: &str) -> Result<Dynamic, String> {
     if let Some(t) = cx.this_ptr() {
         scope.push_dynamic("this__", t.flatten_clone());
     }
+
     // The debugger must not debug itself.
     IN_CALL.set(false);
     let r = cx
@@ -453,6 +545,7 @@ fn evaluate(cx: &EvalContext, expr: &str) -> Result<Dynamic, String> {
         }
     })
 }
+
 /// `this` only exists inside functions, so expressions use an ordinary variable instead.
 fn rename_this(s: &str) -> String {
     let word = |c: char| c.is_alphanumeric() || c == '_';
@@ -470,7 +563,10 @@ fn rename_this(s: &str) -> String {
                 }
             }
             None if c == '"' || c == '\'' || c == '`' => quote = Some(c),
-            None if s[i..].starts_with("this") && !s[..i].ends_with(word) && !s[i + 4..].starts_with(word) => {
+            None if s[i..].starts_with("this")
+                && !s[..i].ends_with(word)
+                && !s[i + 4..].starts_with(word) =>
+            {
                 out.push_str("his__");
                 for _ in 0..3 {
                     chars.next();
@@ -481,11 +577,14 @@ fn rename_this(s: &str) -> String {
     }
     out
 }
+
 /// Fill in the {expressions} of a VS Code logpoint.
 fn interpolate(cx: &EvalContext, text: &str) -> String {
     let (mut out, mut rest) = (String::new(), text);
     while let Some((a, b)) = rest.split_once('{') {
-        let Some((e, after)) = b.split_once('}') else { break };
+        let Some((e, after)) = b.split_once('}') else {
+            break;
+        };
         out += a;
         out += &evaluate(cx, e).map_or_else(|e| format!("<{e}>"), |v| v.to_string());
         rest = after;
@@ -503,6 +602,7 @@ mod tests {
             r#"this__.x + thisx + a_this + "this" + (this__)"#
         );
     }
+
     #[test]
     fn stop_lines_skip_blanks_and_defaults() {
         assert_eq!(

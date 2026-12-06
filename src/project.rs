@@ -1,4 +1,5 @@
 //! A project is a folder with a `project.forge` file in it. The engine can live anywhere else.
+
 use crate::scene::Scene;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -8,6 +9,7 @@ use std::{
 
 pub const FILE: &str = "project.forge";
 
+/// What is saved in `project.forge`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Project {
     pub name: String,
@@ -21,11 +23,13 @@ pub struct Project {
     pub build: crate::build::Settings,
 }
 
+/// What a new project starts with.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Template {
     Empty,
     Sample,
 }
+
 impl Template {
     pub const ALL: [Template; 2] = [Template::Empty, Template::Sample];
     pub fn label(self) -> &'static str {
@@ -35,6 +39,7 @@ impl Template {
         }
     }
 }
+
 const SAMPLE: [(&str, &str); 5] = [
     (
         "Scenes/SampleScene.scene",
@@ -65,7 +70,8 @@ const LAUNCH: &str = r#"{
   ]
 }
 "#;
-const SETTINGS: &str = "{\n  \"files.associations\": { \"*.scene\": \"json\", \"*.forge\": \"json\" }\n}\n";
+const SETTINGS: &str =
+    "{\n  \"files.associations\": { \"*.scene\": \"json\", \"*.forge\": \"json\" }\n}\n";
 
 impl Project {
     pub fn load(dir: &Path) -> Result<Self, String> {
@@ -76,24 +82,32 @@ impl Project {
                 dir.display()
             ));
         }
-        let text = fs::read_to_string(&file).map_err(|e| format!("Could not read {}: {e}", file.display()))?;
+        let text = fs::read_to_string(&file)
+            .map_err(|e| format!("Could not read {}: {e}", file.display()))?;
         serde_json::from_str(&text).map_err(|e| format!("{} is damaged: {e}", file.display()))
     }
+
     pub fn save(&self, dir: &Path) -> Result<(), String> {
         let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         replace(&dir.join(FILE), &text)
     }
+
     /// Make a new project folder inside `parent`. Never touches a folder that is already there.
     pub fn create(parent: &Path, name: &str, template: Template) -> Result<PathBuf, String> {
         let name = name.trim();
-        if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || " _-".contains(c)) {
+        if name.is_empty()
+            || !name
+                .chars()
+                .all(|c| c.is_alphanumeric() || " _-".contains(c))
+        {
             return Err("In the name, use only letters, numbers, spaces, - and _".into());
         }
         if !parent.is_absolute() {
             return Err("The location must be a full path, such as /home/me/Games".into());
         }
         let dir = parent.join(name);
-        fs::create_dir_all(parent).map_err(|e| format!("Could not make {}: {e}", parent.display()))?;
+        fs::create_dir_all(parent)
+            .map_err(|e| format!("Could not make {}: {e}", parent.display()))?;
         fs::create_dir(&dir).map_err(|e| {
             if e.kind() == std::io::ErrorKind::AlreadyExists {
                 "That folder already exists. Pick another name.".into()
@@ -107,7 +121,9 @@ impl Project {
                 .and_then(|_| fs::write(&p, text))
                 .map_err(|e| format!("Could not write {}: {e}", p.display()))
         };
-        for d in ["Scenes", "Scripts", "Models", "Textures", "Audio", "Prefabs"] {
+        for d in [
+            "Scenes", "Scripts", "Models", "Textures", "Audio", "Prefabs",
+        ] {
             fs::create_dir_all(dir.join("assets").join(d)).map_err(|e| e.to_string())?
         }
         put(".vscode/launch.json", LAUNCH)?;
@@ -125,6 +141,7 @@ impl Project {
                 "assets/Scenes/SampleScene.scene"
             }
         };
+
         // Last, so a half-made folder is never mistaken for a project.
         Project {
             name: name.into(),
@@ -144,15 +161,21 @@ pub fn folder(path: &Path) -> PathBuf {
     } else {
         path
     };
-    let p = if p.as_os_str().is_empty() { Path::new(".") } else { p };
+    let p = if p.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        p
+    };
     fs::canonicalize(p)
         .or_else(|_| absolute(p))
         .unwrap_or_else(|_| p.into())
 }
+
 pub fn home() -> PathBuf {
     std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
         .map_or_else(|| PathBuf::from("/"), PathBuf::from)
 }
+
 /// Where new projects go unless the person picks another place.
 pub fn default_parent() -> PathBuf {
     let docs = home().join("Documents");
@@ -165,14 +188,20 @@ pub fn default_parent() -> PathBuf {
 
 // ---- Settings that belong to the engine, not to a project ----
 fn config() -> PathBuf {
-    let var = |n| std::env::var_os(n).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let var = |n| {
+        std::env::var_os(n)
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+    };
     let base = if cfg!(windows) {
         var("APPDATA")
     } else {
         var("XDG_CONFIG_HOME")
     };
-    base.unwrap_or_else(|| home().join(".config")).join("forge3d")
+    base.unwrap_or_else(|| home().join(".config"))
+        .join("forge3d")
 }
+
 fn replace(path: &Path, text: &str) -> Result<(), String> {
     let mut tmp = path.as_os_str().to_owned();
     tmp.push(".tmp");
@@ -180,6 +209,7 @@ fn replace(path: &Path, text: &str) -> Result<(), String> {
         .and_then(|_| fs::rename(&tmp, path))
         .map_err(|e| format!("Could not save {}: {e}", path.display()))
 }
+
 fn store(name: &str, text: &str) {
     let dir = config();
     if let Err(e) = fs::create_dir_all(&dir)
@@ -189,12 +219,14 @@ fn store(name: &str, text: &str) {
         eprintln!("{e}")
     }
 }
+
 /// Lets VS Code find the engine, which is not in the project's folder.
 pub fn remember_engine() {
     if let Ok(p) = std::env::current_exe() {
         store("engine", &p.to_string_lossy())
     }
 }
+
 /// Projects opened before, newest first.
 pub fn recent() -> Vec<PathBuf> {
     fs::read_to_string(config().join("recent.json"))
@@ -202,6 +234,7 @@ pub fn recent() -> Vec<PathBuf> {
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default()
 }
+
 pub fn remember(dir: &Path) {
     let mut v = recent();
     v.retain(|p| p != dir);
@@ -209,6 +242,7 @@ pub fn remember(dir: &Path) {
     v.truncate(30);
     store("recent.json", &serde_json::to_string_pretty(&v).unwrap());
 }
+
 /// Takes it off the list. The project's files stay.
 pub fn forget(dir: &Path) {
     let mut v = recent();
@@ -224,6 +258,7 @@ mod tests {
         let _ = fs::remove_dir_all(&p);
         p
     }
+
     #[test]
     fn new_projects_open_and_never_overwrite() {
         let parent = temp("new");
@@ -243,11 +278,14 @@ mod tests {
         assert!(Project::load(&parent).is_err());
         fs::remove_dir_all(parent).unwrap();
     }
+
     #[test]
     fn sample_plays_without_script_errors() {
         use crate::{physics::Physics, script::*};
         // Tests run in the engine's folder, so read the scripts from the template.
-        let text = SAMPLE[0].1.replace("assets/Scripts/", "templates/sample/Scripts/");
+        let text = SAMPLE[0]
+            .1
+            .replace("assets/Scripts/", "templates/sample/Scripts/");
         let mut s: Scene = serde_json::from_str(&text).unwrap();
         let (mut h, mut p, i) = (ScriptHost::new(), Physics::new(), Input::default());
         for _ in 0..100 {

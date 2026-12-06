@@ -1,4 +1,5 @@
 //! The Inspector tab: edit the selected object and its components.
+
 use crate::{
     api, canvas,
     editor::{Drag, Editor},
@@ -22,6 +23,7 @@ fn row(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui)) {
         add(ui);
     });
 }
+
 fn vec3_row(ui: &mut Ui, label: &str, v: &mut glam::Vec3, speed: f32) {
     row(ui, label, |ui| {
         ui.spacing_mut().item_spacing.x = 3.0;
@@ -31,8 +33,14 @@ fn vec3_row(ui: &mut Ui, label: &str, v: &mut glam::Vec3, speed: f32) {
         // Three numbers have to fit in a narrow panel.
         ui.style_mut().drag_value_text_style = egui::TextStyle::Small;
         for (i, n) in ["X", "Y", "Z"].iter().enumerate() {
-            ui.add_sized([8.0, 19.0], egui::Label::new(RichText::new(*n).color(theme::DIM)));
-            ui.add_sized([w, 19.0], DragValue::new(&mut v[i]).speed(speed).max_decimals(3));
+            ui.add_sized(
+                [8.0, 19.0],
+                egui::Label::new(RichText::new(*n).color(theme::DIM)),
+            );
+            ui.add_sized(
+                [w, 19.0],
+                DragValue::new(&mut v[i]).speed(speed).max_decimals(3),
+            );
         }
     });
 }
@@ -45,8 +53,14 @@ fn pair(ui: &mut Ui, label: &str, v: &mut glam::Vec2, speed: f32, names: [&str; 
         let w = ((ui.available_width() - 2.0 * lw - 3.0 * 3.0 - 8.0) / 2.0).max(20.0);
         ui.style_mut().drag_value_text_style = egui::TextStyle::Small;
         for (i, n) in names.iter().enumerate() {
-            ui.add_sized([lw, 19.0], egui::Label::new(RichText::new(*n).color(theme::DIM)));
-            ui.add_sized([w, 19.0], DragValue::new(&mut v[i]).speed(speed).max_decimals(3));
+            ui.add_sized(
+                [lw, 19.0],
+                egui::Label::new(RichText::new(*n).color(theme::DIM)),
+            );
+            ui.add_sized(
+                [w, 19.0],
+                DragValue::new(&mut v[i]).speed(speed).max_decimals(3),
+            );
         }
     });
 }
@@ -58,6 +72,7 @@ fn num(ui: &mut Ui, label: &str, v: &mut f32, speed: f32, range: std::ops::Range
         );
     });
 }
+
 fn slide(ui: &mut Ui, label: &str, v: &mut f32, range: std::ops::RangeInclusive<f32>) {
     row(ui, label, |ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
@@ -65,6 +80,7 @@ fn slide(ui: &mut Ui, label: &str, v: &mut f32, range: std::ops::RangeInclusive<
         ui.add(egui::Slider::new(v, range).max_decimals(2));
     });
 }
+
 fn color(ui: &mut Ui, label: &str, c: &mut [f32; 3]) {
     row(ui, label, |ui| {
         ui.spacing_mut().interact_size.x = ui.available_width().max(30.0);
@@ -75,6 +91,7 @@ fn color(ui: &mut Ui, label: &str, c: &mut [f32; 3]) {
         }
     });
 }
+
 fn check(ui: &mut Ui, label: &str, b: &mut bool) {
     row(ui, label, |ui| {
         ui.checkbox(b, "");
@@ -108,8 +125,11 @@ fn header(
     let mut open = ui.data_mut(|d| *d.get_persisted_mut_or(id, true));
     let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 23.0), Sense::hover());
     ui.painter().rect_filled(rect, 0.0, theme::HEADER);
-    ui.painter()
-        .hline(rect.x_range(), rect.top(), egui::Stroke::new(1.0_f32, theme::LINE));
+    ui.painter().hline(
+        rect.x_range(),
+        rect.top(),
+        egui::Stroke::new(1.0_f32, theme::LINE),
+    );
     let bar = ui.interact(rect, id.with("bar"), Sense::click());
     if bar.hovered() {
         ui.painter().rect_filled(rect, 0.0, theme::HOVER);
@@ -140,6 +160,7 @@ fn header(
     );
     open
 }
+
 fn body(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
     egui::Frame::new()
         .inner_margin(egui::Margin {
@@ -154,7 +175,9 @@ fn body(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
 pub fn ui(ed: &mut Editor, ui: &mut Ui) {
     let Some(id) = ed.selected.filter(|i| ed.scene.get(*i).is_some()) else {
         ui.add_space(20.0);
-        ui.vertical_centered(|ui| ui.label(RichText::new("Select an object to see its settings").color(theme::DIM)));
+        ui.vertical_centered(|ui| {
+            ui.label(RichText::new("Select an object to see its settings").color(theme::DIM))
+        });
         return;
     };
     let full = ui.available_rect_before_wrap();
@@ -714,7 +737,13 @@ fn events(ui: &mut Ui, title: &str, list: &mut Vec<OnClick>, targets: &[Target],
                             ui.selectable_value(&mut c.target, Some(t.id), &t.name);
                         }
                     });
-                let fns = target.map_or(&[][..], |t| if value { &t.one_value[..] } else { &t.no_value[..] });
+                let fns = target.map_or(&[][..], |t| {
+                    if value {
+                        &t.one_value[..]
+                    } else {
+                        &t.no_value[..]
+                    }
+                });
                 let shown = if c.function.is_empty() {
                     "No Function"
                 } else {
@@ -731,8 +760,10 @@ fn events(ui: &mut Ui, title: &str, list: &mut Vec<OnClick>, targets: &[Target],
                                 "nothing, e.g. fn Fire()"
                             };
                             ui.label(
-                                RichText::new(format!("Pick an object whose script has a function taking {need}"))
-                                    .color(theme::DIM),
+                                RichText::new(format!(
+                                    "Pick an object whose script has a function taking {need}"
+                                ))
+                                .color(theme::DIM),
                             );
                         }
                         for f in fns {
@@ -748,7 +779,11 @@ fn events(ui: &mut Ui, title: &str, list: &mut Vec<OnClick>, targets: &[Target],
     if let Some(n) = gone {
         list.remove(n);
     }
-    if ui.small_button("+").on_hover_text("Call another function").clicked() {
+    if ui
+        .small_button("+")
+        .on_hover_text("Call another function")
+        .clicked()
+    {
         list.push(OnClick {
             target: None,
             function: String::new(),
@@ -826,7 +861,9 @@ pub fn add_menu(ed: &mut Editor, id: Id, ui: &mut Ui) {
     ui.menu_button("Physics", |ui| {
         for k in [
             Kind::rigidbody(),
-            Kind::collider(ColliderShape::Box { size: glam::Vec3::ONE }),
+            Kind::collider(ColliderShape::Box {
+                size: glam::Vec3::ONE,
+            }),
             Kind::collider(ColliderShape::Sphere { radius: 0.5 }),
             Kind::collider(ColliderShape::Capsule {
                 radius: 0.5,

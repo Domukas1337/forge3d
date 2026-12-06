@@ -1,4 +1,5 @@
 //! Colours after vedal.ai: plum-black panels, Neuro pink accents, soft rounded corners.
+
 use eframe::egui::{self, Color32, CornerRadius, Stroke};
 
 pub const PANEL: Color32 = Color32::from_rgb(0x15, 0x13, 0x1A);
@@ -74,6 +75,7 @@ pub fn apply(ctx: &egui::Context) {
         }
     });
 }
+
 pub fn dock(style: &egui::Style) -> egui_dock::Style {
     let mut d = egui_dock::Style::from_egui(style);
     d.separator.width = 3.0;

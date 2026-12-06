@@ -1,0 +1,7 @@
+# Build output
+target/
+
+# Made by other tools: `cargo run -- --docs`, Cargo, and the editor's Save
+Cargo.lock
+docs/index.html
+*.scene

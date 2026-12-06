@@ -1,4 +1,5 @@
 //! Makes a game other people can run: an engine file and the project's assets, side by side.
+
 use crate::{
     project::{self, Project},
     scene::Scene,
@@ -12,11 +13,13 @@ use std::{
     sync::mpsc,
 };
 
+/// The system a game is built for.
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
 pub enum Platform {
     Linux,
     Windows,
 }
+
 impl Platform {
     pub const ALL: [Platform; 2] = [Platform::Linux, Platform::Windows];
     pub fn here() -> Self {
@@ -26,9 +29,13 @@ impl Platform {
             Platform::Linux
         }
     }
+
     pub fn parse(s: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|p| format!("{p:?}").eq_ignore_ascii_case(s))
+        Self::ALL
+            .into_iter()
+            .find(|p| format!("{p:?}").eq_ignore_ascii_case(s))
     }
+
     fn exe(self, name: &str) -> String {
         if self == Platform::Windows {
             format!("{name}.exe")
@@ -37,6 +44,7 @@ impl Platform {
         }
     }
 }
+
 /// Build Settings, kept in the project file.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -50,6 +58,7 @@ pub struct Settings {
     pub vsync: bool,
     pub out: String,
 }
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -64,6 +73,7 @@ impl Default for Settings {
         }
     }
 }
+
 /// What a built game knows about itself. Its presence is what makes the engine start as a game.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub struct GameInfo {
@@ -77,6 +87,7 @@ pub struct GameInfo {
     pub fullscreen: bool,
     pub vsync: bool,
 }
+
 impl GameInfo {
     pub fn about(&self) -> About {
         About {
@@ -87,6 +98,7 @@ impl GameInfo {
             scenes: self.scenes.clone(),
         }
     }
+
     /// Is this the engine file of a built game? Then here is its data folder.
     pub fn find() -> Option<(GameInfo, PathBuf)> {
         let exe = std::env::current_exe().ok()?;
@@ -95,6 +107,7 @@ impl GameInfo {
         Some((info, dir))
     }
 }
+
 const DATA: &str = "data";
 const INFO: &str = "game.json";
 /// Only these are copied from each folder, so notes and backups stay private.
@@ -123,7 +136,10 @@ pub fn problems(dir: &Path, s: &Settings) -> Vec<String> {
                     for c in &o.components {
                         if let crate::scene::Kind::Script(x) = &c.kind {
                             if !dir.join(&x.path).is_file() {
-                                v.push(format!("{p}: '{}' uses {}, which is missing.", o.name, x.path))
+                                v.push(format!(
+                                    "{p}: '{}' uses {}, which is missing.",
+                                    o.name, x.path
+                                ))
                             }
                         }
                     }
@@ -131,7 +147,11 @@ pub fn problems(dir: &Path, s: &Settings) -> Vec<String> {
             }
         }
     }
-    for e in fs::read_dir(dir.join("assets/Scripts")).into_iter().flatten().flatten() {
+    for e in fs::read_dir(dir.join("assets/Scripts"))
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
         if e.path().extension().is_some_and(|x| x == "rhai") {
             if let Err(m) = script::check(&e.path().to_string_lossy()) {
                 v.push(m)
@@ -142,6 +162,7 @@ pub fn problems(dir: &Path, s: &Settings) -> Vec<String> {
     v.dedup();
     v
 }
+
 /// The scenes to build: the chosen ones, or every scene if none were chosen (the open one first).
 pub fn with_scenes(project: &Project, dir: &Path) -> Settings {
     let mut s = project.build.clone();
@@ -158,15 +179,22 @@ pub fn with_scenes(project: &Project, dir: &Path) -> Settings {
     }
     s
 }
+
 fn say(tx: &mpsc::Sender<String>, t: impl Into<String>) {
     let _ = tx.send(t.into());
 }
+
 fn io<T>(what: &str, path: &Path, r: std::io::Result<T>) -> Result<T, String> {
     r.map_err(|e| format!("Could not {what} {}: {e}", path.display()))
 }
 
 /// Build the game. Returns the folder it was put in. Progress goes to `tx`.
-pub fn build(dir: &Path, project: &Project, platform: Platform, tx: &mpsc::Sender<String>) -> Result<PathBuf, String> {
+pub fn build(
+    dir: &Path,
+    project: &Project,
+    platform: Platform,
+    tx: &mpsc::Sender<String>,
+) -> Result<PathBuf, String> {
     let s = with_scenes(project, dir);
     let wrong = problems(dir, &s);
     if !wrong.is_empty() {
@@ -211,6 +239,7 @@ pub fn build(dir: &Path, project: &Project, platform: Platform, tx: &mpsc::Sende
     io("make", &out, fs::rename(&fresh, &out))?;
     Ok(out)
 }
+
 fn fill(
     dir: &Path,
     s: &Settings,
@@ -227,7 +256,10 @@ fn fill(
         io("copy", &t, fs::copy(dir.join(p), &t))?;
     }
     for (folder, kinds) in KINDS {
-        let (from, t) = (dir.join("assets").join(folder), data.join("assets").join(folder));
+        let (from, t) = (
+            dir.join("assets").join(folder),
+            data.join("assets").join(folder),
+        );
         io("make", &t, fs::create_dir_all(&t))?;
         for e in fs::read_dir(&from).into_iter().flatten().flatten() {
             let p = e.path();
@@ -255,7 +287,10 @@ fn fill(
     io(
         "write",
         &t,
-        fs::write(&t, serde_json::to_string_pretty(&info).map_err(|e| e.to_string())?),
+        fs::write(
+            &t,
+            serde_json::to_string_pretty(&info).map_err(|e| e.to_string())?,
+        ),
     )?;
     let exe = to.join(platform.exe(name));
     io("copy", &exe, fs::copy(engine, &exe))?;
@@ -275,7 +310,11 @@ fn fill(
 const SOURCE: &str = env!("CARGO_MANIFEST_DIR");
 /// Where tools and finished engine files are kept.
 pub fn store() -> PathBuf {
-    let var = |n| std::env::var_os(n).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let var = |n| {
+        std::env::var_os(n)
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+    };
     if cfg!(windows) {
         var("LOCALAPPDATA")
     } else {
@@ -284,6 +323,7 @@ pub fn store() -> PathBuf {
     .unwrap_or_else(|| project::home().join(".local/share"))
     .join("forge3d")
 }
+
 fn engine_for(platform: Platform, tx: &mpsc::Sender<String>) -> Result<PathBuf, String> {
     let me = std::env::current_exe().map_err(|e| e.to_string())?;
     let name = platform.exe("forge3d");
@@ -294,7 +334,10 @@ fn engine_for(platform: Platform, tx: &mpsc::Sender<String>) -> Result<PathBuf, 
         }
         return compile(platform, "", tx).or_else(|e| {
             if me.is_file() {
-                say(tx, format!("{e}\nUsing the engine that is running, which is slower."));
+                say(
+                    tx,
+                    format!("{e}\nUsing the engine that is running, which is slower."),
+                );
                 Ok(me)
             } else {
                 Err(e)
@@ -320,6 +363,7 @@ fn engine_for(platform: Platform, tx: &mpsc::Sender<String>) -> Result<PathBuf, 
         )
     })
 }
+
 const WINDOWS: &str = "x86_64-pc-windows-gnullvm";
 /// Make the engine itself, in release mode.
 fn compile(platform: Platform, target: &str, tx: &mpsc::Sender<String>) -> Result<PathBuf, String> {
@@ -348,15 +392,18 @@ fn compile(platform: Platform, target: &str, tx: &mpsc::Sender<String>) -> Resul
             let clang = tools.join("x86_64-w64-mingw32-clang");
             if !clang.is_file() {
                 return Err(format!(
-                    "Windows games need the llvm-mingw compiler. Run {}/tools/setup-windows.sh once.",
+                    "Windows games need the llvm-mingw compiler. \
+Run {}/tools/setup-windows.sh once.",
                     src.display()
                 ));
             }
+
             // Everything is built in, so the game needs no extra DLL files.
-            c.env("CARGO_TARGET_X86_64_PC_WINDOWS_GNULLVM_LINKER", &clang).env(
-                "CARGO_TARGET_X86_64_PC_WINDOWS_GNULLVM_RUSTFLAGS",
-                "-C target-feature=+crt-static -C link-arg=-static",
-            );
+            c.env("CARGO_TARGET_X86_64_PC_WINDOWS_GNULLVM_LINKER", &clang)
+                .env(
+                    "CARGO_TARGET_X86_64_PC_WINDOWS_GNULLVM_RUSTFLAGS",
+                    "-C target-feature=+crt-static -C link-arg=-static",
+                );
             c.env("CC_x86_64_pc_windows_gnullvm", &clang)
                 .env("AR_x86_64_pc_windows_gnullvm", tools.join("llvm-ar"));
             let path = std::env::var_os("PATH").unwrap_or_default();
@@ -366,7 +413,9 @@ fn compile(platform: Platform, target: &str, tx: &mpsc::Sender<String>) -> Resul
             }
         }
     }
-    let out = c.output().map_err(|e| format!("Could not start cargo: {e}"))?;
+    let out = c
+        .output()
+        .map_err(|e| format!("Could not start cargo: {e}"))?;
     if !out.status.success() {
         let text = String::from_utf8_lossy(&out.stderr);
         let tail: Vec<&str> = text.lines().rev().take(15).collect();
@@ -408,9 +457,12 @@ mod tests {
                     && to.join("data/assets/Scenes/SampleScene.scene").is_file()
             );
             assert!(!to.join("data/assets/Scripts/notes.txt").exists());
-            let i: GameInfo = serde_json::from_str(&fs::read_to_string(to.join("data/game.json")).unwrap()).unwrap();
+            let i: GameInfo =
+                serde_json::from_str(&fs::read_to_string(to.join("data/game.json")).unwrap())
+                    .unwrap();
             assert_eq!((i.name.as_str(), i.scenes), ("My Game", s.scenes.clone()));
         }
+
         // Mistakes are found before anything is made.
         fs::write(dir.join("assets/Scripts/Rotator.rhai"), "fn Update( {").unwrap();
         fs::remove_file(dir.join("assets/Scripts/LightPulse.rhai")).unwrap();

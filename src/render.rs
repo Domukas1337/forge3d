@@ -1,4 +1,5 @@
 //! Draws a scene into a texture that the editor shows in the Scene and Game tabs.
+
 use crate::{
     mesh::{Mesh, Vertex},
     scene::*,
@@ -25,13 +26,21 @@ pub struct View {
     pub background: Option<[f32; 3]>,
     pub ortho: Option<f32>,
 }
+
 impl View {
     pub fn matrix(&self, aspect: f32) -> Mat4 {
         let near = self.near.max(0.001);
         let look = Mat4::look_to_lh(self.pos, self.rot * Vec3::Z, self.rot * Vec3::Y);
         if let Some(h) = self.ortho {
             let h = h.max(0.001);
-            return Mat4::orthographic_lh(-h * aspect, h * aspect, -h, h, near, self.far.max(near + 0.01)) * look;
+            return Mat4::orthographic_lh(
+                -h * aspect,
+                h * aspect,
+                -h,
+                h,
+                near,
+                self.far.max(near + 0.01),
+            ) * look;
         }
         Mat4::perspective_lh(
             self.fov.clamp(1.0, 179.0).to_radians(),
@@ -40,6 +49,7 @@ impl View {
             self.far.max(near + 0.01),
         ) * look
     }
+
     pub fn from_camera(scene: &Scene, id: Id) -> Option<Self> {
         let c = scene.get(id)?.camera()?;
         Some(View {
@@ -54,6 +64,7 @@ impl View {
     }
 }
 
+/// A light, laid out the way the shader reads it.
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct GpuLight {
@@ -62,6 +73,8 @@ struct GpuLight {
     color: Vec4,
     spot: Vec4,
 }
+
+/// What is the same for the whole picture, laid out the way the shader reads it.
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Globals {
@@ -76,6 +89,8 @@ struct Globals {
     fog: Vec4,
     lights: [GpuLight; MAX_LIGHTS],
 }
+
+/// What is different for each object, laid out the way the shader reads it.
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Object {
@@ -85,6 +100,7 @@ struct Object {
     emission: Vec4,
     extra: Vec4,
 }
+
 /// One thing to draw.
 struct Item {
     mesh: MeshKind,
@@ -96,12 +112,14 @@ struct Item {
     dist: f32,
 }
 
+/// A shape that was sent to the graphics card.
 struct GpuMesh {
     cpu: Mesh,
     vb: wgpu::Buffer,
     ib: wgpu::Buffer,
 }
 
+/// A picture to draw into.
 pub struct Target {
     pub size: [u32; 2],
     msaa: wgpu::TextureView,
@@ -110,6 +128,7 @@ pub struct Target {
     pub tex: egui::TextureId,
 }
 
+/// Everything needed to draw scenes.
 pub struct Renderer {
     pub rs: RenderState,
     meshes: HashMap<MeshKind, Option<GpuMesh>>,
@@ -143,7 +162,13 @@ fn object_buffer(d: &wgpu::Device, n: usize) -> wgpu::Buffer {
         mapped_at_creation: false,
     })
 }
-fn bind0(d: &wgpu::Device, l: &wgpu::BindGroupLayout, g: &wgpu::Buffer, o: &wgpu::Buffer) -> wgpu::BindGroup {
+
+fn bind0(
+    d: &wgpu::Device,
+    l: &wgpu::BindGroupLayout,
+    g: &wgpu::Buffer,
+    o: &wgpu::Buffer,
+) -> wgpu::BindGroup {
     d.create_bind_group(&wgpu::BindGroupDescriptor {
         label: None,
         layout: l,
@@ -224,7 +249,8 @@ impl Renderer {
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
                 format: wgpu::TextureFormat::Depth32Float,
-                usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                    | wgpu::TextureUsages::TEXTURE_BINDING,
                 view_formats: &[],
             })
             .create_view(&Default::default());
@@ -332,7 +358,11 @@ impl Renderer {
                     module: &sh,
                     entry_point: Some(vs),
                     compilation_options: Default::default(),
-                    buffers: if mesh { std::slice::from_ref(&vbl) } else { &[] },
+                    buffers: if mesh {
+                        std::slice::from_ref(&vbl)
+                    } else {
+                        &[]
+                    },
                 },
                 // Outward faces look clockwise because the view is left-handed.
                 primitive: wgpu::PrimitiveState {
@@ -387,7 +417,15 @@ impl Renderer {
             Cmp::Less,
             none(),
         );
-        let p_clear = make("vs_mesh", Some("fs_mesh"), true, None, false, Cmp::Less, none());
+        let p_clear = make(
+            "vs_mesh",
+            Some("fs_mesh"),
+            true,
+            None,
+            false,
+            Cmp::Less,
+            none(),
+        );
         let p_marked = make(
             "vs_mesh",
             Some("fs_mesh"),
@@ -398,8 +436,24 @@ impl Renderer {
             stencil(Cmp::Always, Op::Replace),
         );
         let p_shadow = make("vs_shadow", None, true, None, true, Cmp::Less, none());
-        let p_sky = make("vs_full", Some("fs_sky"), false, None, false, Cmp::Always, none());
-        let p_grid = make("vs_full", Some("fs_grid"), false, None, false, Cmp::Less, none());
+        let p_sky = make(
+            "vs_full",
+            Some("fs_sky"),
+            false,
+            None,
+            false,
+            Cmp::Always,
+            none(),
+        );
+        let p_grid = make(
+            "vs_full",
+            Some("fs_grid"),
+            false,
+            None,
+            false,
+            Cmp::Less,
+            none(),
+        );
         let p_outline = make(
             "vs_outline",
             Some("fs_outline"),
@@ -440,20 +494,26 @@ impl Renderer {
             let m = match Mesh::build(kind) {
                 Ok(cpu) => {
                     let mk = |usage, contents: &[u8]| {
-                        self.rs.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                            label: None,
-                            contents,
-                            usage,
-                        })
+                        self.rs
+                            .device
+                            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                                label: None,
+                                contents,
+                                usage,
+                            })
                     };
                     Some(GpuMesh {
                         vb: mk(wgpu::BufferUsages::VERTEX, bytemuck::cast_slice(&cpu.verts)),
-                        ib: mk(wgpu::BufferUsages::INDEX, bytemuck::cast_slice(&cpu.indices)),
+                        ib: mk(
+                            wgpu::BufferUsages::INDEX,
+                            bytemuck::cast_slice(&cpu.indices),
+                        ),
                         cpu,
                     })
                 }
                 Err(e) => {
-                    self.errors.push(format!("Could not load mesh {}: {e}", kind.name()));
+                    self.errors
+                        .push(format!("Could not load mesh {}: {e}", kind.name()));
                     None
                 }
             };
@@ -461,6 +521,7 @@ impl Renderer {
         }
         self.meshes[kind].as_ref()
     }
+
     fn load_image(&mut self, path: &str) -> Option<image::RgbaImage> {
         match image::open(path) {
             Ok(i) => {
@@ -479,11 +540,13 @@ impl Renderer {
                 ))
             }
             Err(e) => {
-                self.errors.push(format!("Could not load the picture {path}: {e}"));
+                self.errors
+                    .push(format!("Could not load the picture {path}: {e}"));
                 None
             }
         }
     }
+
     fn texture(&mut self, path: &str) {
         if self.textures.contains_key(path) {
             return;
@@ -493,6 +556,7 @@ impl Renderer {
             .map(|i| texture_group(&self.rs, &self.bgl2, &self.samp2, &i));
         self.textures.insert(path.into(), g);
     }
+
     /// A picture for GUI.DrawTexture.
     pub fn picture(&mut self, path: &str) -> Option<egui::TextureId> {
         if let Some(p) = self.pictures.get(path) {
@@ -503,14 +567,16 @@ impl Renderer {
                 format: Some(wgpu::TextureFormat::Rgba8UnormSrgb),
                 ..Default::default()
             });
-            self.rs
-                .renderer
-                .write()
-                .register_native_texture(&self.rs.device, &view, wgpu::FilterMode::Linear)
+            self.rs.renderer.write().register_native_texture(
+                &self.rs.device,
+                &view,
+                wgpu::FilterMode::Linear,
+            )
         });
         self.pictures.insert(path.into(), id);
         id
     }
+
     /// Which object does this ray hit first?
     pub fn pick(&mut self, scene: &Scene, o: Vec3, d: Vec3) -> Option<Id> {
         let mut best: Option<(f32, Id)> = None;
@@ -523,8 +589,13 @@ impl Renderer {
             if !inv.is_finite() {
                 continue;
             }
-            let Some(m) = self.gpu_mesh(&r.mesh) else { continue };
-            if let Some(t) = m.cpu.raycast(inv.transform_point3(o), inv.transform_vector3(d)) {
+            let Some(m) = self.gpu_mesh(&r.mesh) else {
+                continue;
+            };
+            if let Some(t) = m
+                .cpu
+                .raycast(inv.transform_point3(o), inv.transform_vector3(d))
+            {
                 if best.is_none_or(|b| t < b.0) {
                     best = Some((t, id))
                 }
@@ -532,6 +603,7 @@ impl Renderer {
         }
         best.map(|b| b.1)
     }
+
     fn ensure_target(&self, t: &mut Option<Target>, size: [u32; 2]) {
         if t.as_ref().is_some_and(|t| t.size == size) {
             return;
@@ -560,7 +632,12 @@ impl Renderer {
         let mut r = self.rs.renderer.write();
         let tex = match t.as_ref() {
             Some(old) => {
-                r.update_egui_texture_from_wgpu_texture(&self.rs.device, &resolve, wgpu::FilterMode::Linear, old.tex);
+                r.update_egui_texture_from_wgpu_texture(
+                    &self.rs.device,
+                    &resolve,
+                    wgpu::FilterMode::Linear,
+                    old.tex,
+                );
                 old.tex
             }
             None => r.register_native_texture(&self.rs.device, &resolve, wgpu::FilterMode::Linear),
@@ -579,6 +656,7 @@ impl Renderer {
             self.rs.renderer.write().free_texture(&t.tex)
         }
     }
+
     pub fn render(
         &mut self,
         target: &mut Option<Target>,
@@ -629,6 +707,7 @@ impl Renderer {
                 dist: ahead.dot(model.w_axis.truncate() - view.pos),
             });
         }
+
         // Particles are small squares that always face the camera.
         for (&id, o) in &scene.objects {
             let Some(s) = o.particles().filter(|s| !s.live.is_empty()) else {
@@ -641,7 +720,8 @@ impl Renderer {
                 let t = (p.age / p.life).clamp(0.0, 1.0);
                 let size = s.size + (s.end_size - s.size) * t;
                 let col = Vec3::from(s.color).lerp(Vec3::from(s.end_color), t);
-                let model = Mat4::from_scale_rotation_translation(Vec3::splat(size), view.rot, p.pos);
+                let model =
+                    Mat4::from_scale_rotation_translation(Vec3::splat(size), view.rot, p.pos);
                 let fade = ((1.0 - t) * 4.0).min(1.0);
                 let obj = Object {
                     model,
@@ -662,7 +742,8 @@ impl Renderer {
             }
         }
         list.retain(|l| self.gpu_mesh(&l.mesh).is_some());
-        // See-through things go last, farthest first. Opaque things are grouped, so fewer switches are needed.
+        // See-through things go last, farthest first. Opaque things are grouped, so fewer switches
+        // are needed.
         list.sort_by(|a, b| {
             a.clear.cmp(&b.clear).then_with(|| {
                 if a.clear {
@@ -729,7 +810,9 @@ impl Renderer {
         } else {
             0.0
         });
-        self.rs.queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&g));
+        self.rs
+            .queue
+            .write_buffer(&self.globals, 0, bytemuck::bytes_of(&g));
         if !data.is_empty() {
             self.rs
                 .queue
@@ -831,6 +914,7 @@ impl Renderer {
         self.rs.queue.submit([enc.finish()]);
         t.tex
     }
+
     pub fn forget_assets(&mut self) {
         self.meshes.retain(|k, _| !matches!(k, MeshKind::Asset(_)));
         self.textures.clear();
@@ -891,6 +975,7 @@ fn upload(rs: &RenderState, img: &image::RgbaImage, levels: u32) -> wgpu::Textur
     }
     t
 }
+
 fn texture_group(
     rs: &RenderState,
     layout: &wgpu::BindGroupLayout,

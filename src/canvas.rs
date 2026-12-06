@@ -25,7 +25,10 @@ pub fn scale_factor(c: &Canvas, screen: Vec2) -> f32 {
         ScaleMode::ScaleWithScreenSize => {
             let r = c.reference.max(Vec2::ONE);
             // Unity mixes the two ratios on a log scale, so 2x wide and 0.5x tall averages to 1.
-            let (w, h) = ((screen.x / r.x).max(1e-4).log2(), (screen.y / r.y).max(1e-4).log2());
+            let (w, h) = (
+                (screen.x / r.x).max(1e-4).log2(),
+                (screen.y / r.y).max(1e-4).log2(),
+            );
             2f32.powf(w + (h - w) * c.match_height.clamp(0.0, 1.0))
         }
     }
@@ -74,8 +77,23 @@ pub fn layout(scene: &Scene, screen: Vec2) -> Vec<Placed> {
     }
     out
 }
-fn add_children(scene: &Scene, id: Id, min: Vec2, size: Vec2, s: f32, top: f32, out: &mut Vec<Placed>) {
-    let to_screen = |min: Vec2, size: Vec2| vec4(min.x * s, (top - min.y - size.y) * s, size.x * s, size.y * s);
+fn add_children(
+    scene: &Scene,
+    id: Id,
+    min: Vec2,
+    size: Vec2,
+    s: f32,
+    top: f32,
+    out: &mut Vec<Placed>,
+) {
+    let to_screen = |min: Vec2, size: Vec2| {
+        vec4(
+            min.x * s,
+            (top - min.y - size.y) * s,
+            size.x * s,
+            size.y * s,
+        )
+    };
     for &child in &scene.get(id).map_or(vec![], |o| o.children.clone()) {
         let Some(o) = scene.get(child).filter(|o| o.active) else {
             continue;
@@ -104,7 +122,12 @@ fn mul(a: [f32; 3], b: [f32; 3]) -> Vec3 {
     Vec3::from(a) * Vec3::from(b)
 }
 fn inset(r: Vec4, x: f32, y: f32) -> Vec4 {
-    vec4(r.x + x, r.y + y, (r.z - 2.0 * x).max(0.0), (r.w - 2.0 * y).max(0.0))
+    vec4(
+        r.x + x,
+        r.y + y,
+        (r.z - 2.0 * x).max(0.0),
+        (r.w - 2.0 * y).max(0.0),
+    )
 }
 /// Controls light up a little under the pointer and fade when they can't be used.
 fn shade(c: [f32; 3], hovered: bool, interactable: bool) -> (Vec3, f32) {
@@ -127,7 +150,12 @@ pub fn draws(scene: &Scene, placed: &[Placed]) -> Vec<Draw> {
         let (tint, fade) = o.button().map_or(([1.0; 3], 1.0), |b| b.tint());
         if let Some(i) = o.image() {
             match &i.texture {
-                Some(t) => out.push(Draw::Image(r, t.clone(), mul(i.color, tint), i.alpha * fade)),
+                Some(t) => out.push(Draw::Image(
+                    r,
+                    t.clone(),
+                    mul(i.color, tint),
+                    i.alpha * fade,
+                )),
                 None => out.push(Draw::Fill(r, mul(i.color, tint), i.alpha * fade)),
             }
         }
@@ -152,7 +180,11 @@ pub fn draws(scene: &Scene, placed: &[Placed]) -> Vec<Draw> {
             let handle_w = r.w.min(r.z);
             let (handle, alpha) = shade(sl.handle, sl.hovered || sl.held, sl.interactable);
             out.push(Draw::Fill(bar, sl.background.into(), alpha));
-            out.push(Draw::Fill(vec4(bar.x, bar.y, bar.z * t, bar.w), sl.fill.into(), alpha));
+            out.push(Draw::Fill(
+                vec4(bar.x, bar.y, bar.z * t, bar.w),
+                sl.fill.into(),
+                alpha,
+            ));
             out.push(Draw::Fill(
                 vec4(r.x + (r.z - handle_w) * t, r.y, handle_w, r.w),
                 handle,
@@ -218,13 +250,18 @@ fn slider_fraction(s: &UiSlider) -> f32 {
 
 /// Does this object react to the pointer by itself (a control), not just catch clicks for its parent?
 fn is_control(o: &GameObject) -> bool {
-    o.button().is_some() || o.slider().is_some() || o.toggle().is_some() || o.input_field().is_some()
+    o.button().is_some()
+        || o.slider().is_some()
+        || o.toggle().is_some()
+        || o.input_field().is_some()
 }
 
 /// The topmost element under a point that catches clicks.
 pub fn hit(scene: &Scene, placed: &[Placed], at: Vec2) -> Option<Id> {
     let catches = |o: &GameObject| {
-        o.image().is_some_and(|i| i.raycast_target) || o.text().is_some_and(|t| t.raycast_target) || is_control(o)
+        o.image().is_some_and(|i| i.raycast_target)
+            || o.text().is_some_and(|t| t.raycast_target)
+            || is_control(o)
     };
     placed
         .iter()
@@ -270,7 +307,12 @@ struct Pointer {
 
 /// Move the pointer over the controls, press them, drag them and type into them. Returns the functions to call.
 pub fn interact(scene: &mut Scene, input: &Input) -> Vec<Call> {
-    let controls: Vec<Id> = scene.objects.values().filter(|o| is_control(o)).map(|o| o.id).collect();
+    let controls: Vec<Id> = scene
+        .objects
+        .values()
+        .filter(|o| is_control(o))
+        .map(|o| o.id)
+        .collect();
     if controls.is_empty() {
         return vec![];
     }
@@ -398,7 +440,14 @@ fn slider(s: &mut UiSlider, id: Id, rect: Vec4, p: &Pointer, out: &mut Vec<Call>
         );
     }
 }
-fn input_field(f: &mut UiInput, id: Id, p: &Pointer, typed: &str, enter: bool, out: &mut Vec<Call>) {
+fn input_field(
+    f: &mut UiInput,
+    id: Id,
+    p: &Pointer,
+    typed: &str,
+    enter: bool,
+    out: &mut Vec<Call>,
+) {
     let finish = |f: &mut UiInput, out: &mut Vec<Call>| {
         f.focused = false;
         calls(
@@ -422,7 +471,8 @@ fn input_field(f: &mut UiInput, id: Id, p: &Pointer, typed: &str, enter: bool, o
         return;
     }
     let before = f.text.clone();
-    let room = |f: &UiInput| f.character_limit == 0 || f.text.chars().count() < f.character_limit as usize;
+    let room =
+        |f: &UiInput| f.character_limit == 0 || f.text.chars().count() < f.character_limit as usize;
     for ch in typed.chars() {
         if ch == '\u{8}' {
             f.text.pop();
@@ -490,7 +540,13 @@ pub fn resize(r: &mut RectTransform, sx: f32, sy: f32, d: Vec2) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn rt(min: [f32; 2], max: [f32; 2], pivot: [f32; 2], pos: [f32; 2], size: [f32; 2]) -> RectTransform {
+    fn rt(
+        min: [f32; 2],
+        max: [f32; 2],
+        pivot: [f32; 2],
+        pos: [f32; 2],
+        size: [f32; 2],
+    ) -> RectTransform {
         RectTransform {
             anchor_min: min.into(),
             anchor_max: max.into(),
@@ -516,7 +572,13 @@ mod tests {
             place(
                 Vec2::ZERO,
                 parent,
-                &rt([0.0, 1.0], [0.0, 1.0], [0.0, 1.0], [10.0, -10.0], [100.0, 20.0])
+                &rt(
+                    [0.0, 1.0],
+                    [0.0, 1.0],
+                    [0.0, 1.0],
+                    [10.0, -10.0],
+                    [100.0, 20.0]
+                )
             ),
             (vec2(10.0, 570.0), vec2(100.0, 20.0))
         );
@@ -534,18 +596,29 @@ mod tests {
     fn layout_draw_and_click() {
         let mut s = Scene::default();
         let canvas = s.create("Canvas", vec![Kind::canvas()]);
-        let b = s.create("Button", vec![Kind::rect(100.0, 40.0), Kind::image(), Kind::button()]);
+        let b = s.create(
+            "Button",
+            vec![Kind::rect(100.0, 40.0), Kind::image(), Kind::button()],
+        );
         let label = s.create("Text", vec![Kind::rect_stretched(), Kind::text("Go")]);
         let target = s.create("Target", vec![]);
         s.set_parent(b, Some(canvas));
         s.set_parent(label, Some(b));
-        s.get_mut(b).unwrap().button_mut().unwrap().on_click.push(OnClick {
-            target: Some(target),
-            function: "Fire".into(),
-        });
+        s.get_mut(b)
+            .unwrap()
+            .button_mut()
+            .unwrap()
+            .on_click
+            .push(OnClick {
+                target: Some(target),
+                function: "Fire".into(),
+            });
         let screen = vec2(400.0, 300.0);
         let placed = layout(&s, screen);
-        assert_eq!(placed.iter().map(|p| p.id).collect::<Vec<_>>(), [canvas, b, label]);
+        assert_eq!(
+            placed.iter().map(|p| p.id).collect::<Vec<_>>(),
+            [canvas, b, label]
+        );
         assert_eq!(placed[1].rect, vec4(150.0, 130.0, 100.0, 40.0));
         assert_eq!(placed[2].rect, placed[1].rect);
         assert_eq!(draws(&s, &placed).len(), 2);
@@ -608,7 +681,10 @@ mod tests {
             input.mouse[0] = down;
             input.mouse_pos = vec2(x, y);
             input.text = text.into();
-            input.prev = std::mem::replace(&mut input.keys, keys.iter().map(|k| k.to_string()).collect());
+            input.prev = std::mem::replace(
+                &mut input.keys,
+                keys.iter().map(|k| k.to_string()).collect(),
+            );
             interact(&mut s, &input)
                 .into_iter()
                 .map(|c| (c.function, c.arg))
@@ -618,11 +694,17 @@ mod tests {
         // Grab the slider's handle at the left end and drag it past the right end.
         frame(100.0, 300.0, false, "", &[]);
         assert_eq!(frame(100.0, 300.0, true, "", &[]), []);
-        assert_eq!(frame(400.0, 300.0, true, "", &[]), changed(FieldValue::Float(10.0)));
+        assert_eq!(
+            frame(400.0, 300.0, true, "", &[]),
+            changed(FieldValue::Float(10.0))
+        );
         frame(400.0, 300.0, false, "", &[]);
         // Click the toggle: it switches off.
         frame(200.0, 200.0, true, "", &[]);
-        assert_eq!(frame(200.0, 200.0, false, "", &[]), changed(FieldValue::Bool(false)));
+        assert_eq!(
+            frame(200.0, 200.0, false, "", &[]),
+            changed(FieldValue::Bool(false))
+        );
         // Click into the field, type, rub one letter out, press Enter.
         frame(200.0, 100.0, true, "", &[]);
         frame(200.0, 100.0, false, "", &[]);
@@ -666,8 +748,14 @@ mod tests {
         // Dragging the right edge keeps the left edge where it was.
         let mut r = rt([0.5; 2], [0.5; 2], [0.5; 2], [0.0; 2], [100.0, 100.0]);
         resize(&mut r, 1.0, 0.0, vec2(20.0, 0.0));
-        assert_eq!(place(Vec2::ZERO, parent, &r), (vec2(350.0, 250.0), vec2(120.0, 100.0)));
+        assert_eq!(
+            place(Vec2::ZERO, parent, &r),
+            (vec2(350.0, 250.0), vec2(120.0, 100.0))
+        );
         resize(&mut r, -1.0, 1.0, vec2(10.0, 10.0));
-        assert_eq!(place(Vec2::ZERO, parent, &r), (vec2(360.0, 250.0), vec2(110.0, 110.0)));
+        assert_eq!(
+            place(Vec2::ZERO, parent, &r),
+            (vec2(360.0, 250.0), vec2(110.0, 110.0))
+        );
     }
 }

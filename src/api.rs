@@ -1,19 +1,26 @@
-//! The list of everything scripts can use. Suggestions and the documentation page both come from `docs/api.txt`.
+//! The list of everything scripts can use.
+//! Suggestions and the documentation page both come from `docs/api.txt`.
+
 use std::sync::OnceLock;
 
+/// One function or property scripts can use.
 pub struct Entry {
     pub sig: &'static str,
     pub text: &'static str,
 }
+
 impl Entry {
     pub fn name(&self) -> &'static str {
         self.sig.split('(').next().unwrap_or(self.sig)
     }
+
     /// None for a property. For a function, whether it takes anything.
     pub fn params(&self) -> Option<bool> {
         self.sig.split_once('(').map(|p| p.1 != ")")
     }
 }
+
+/// A group of entries, such as everything on `Input`.
 pub struct Section {
     pub owner: &'static str,
     pub title: &'static str,
@@ -47,8 +54,12 @@ pub fn sections() -> &'static [Section] {
         v
     })
 }
+
 pub fn owner(name: &str) -> &'static [Entry] {
-    sections().iter().find(|s| s.owner == name).map_or(&[], |s| &s.entries)
+    sections()
+        .iter()
+        .find(|s| s.owner == name)
+        .map_or(&[], |s| &s.entries)
 }
 
 fn esc(s: &str) -> String {
@@ -57,6 +68,7 @@ fn esc(s: &str) -> String {
         .replace('>', "&gt;")
         .replace('"', "&quot;")
 }
+
 /// Escaped text, with `code` marked.
 fn rich(s: &str) -> String {
     esc(s)
@@ -71,6 +83,7 @@ fn rich(s: &str) -> String {
         })
         .collect()
 }
+
 /// The content of the documentation page.
 pub fn content() -> String {
     let (mut nav, mut body, mut group) = (String::new(), String::new(), "");
@@ -103,15 +116,15 @@ pub fn content() -> String {
             rich(s.text)
         );
         for e in &s.entries {
-            let args = e
-                .sig
-                .split_once('(')
-                .map_or(String::new(), |a| format!("<span class=\"a\">({}</span>", esc(a.1)));
+            let args = e.sig.split_once('(').map_or(String::new(), |a| {
+                format!("<span class=\"a\">({}</span>", esc(a.1))
+            });
+            let search = esc(&format!("{before}{}", e.name()).to_lowercase());
+            let name = esc(e.name());
+            let text = rich(e.text);
             body += &format!(
-                "<div data-n=\"{}\"><dt><span class=\"o\">{before}</span>{}{args}</dt><dd>{}</dd></div>",
-                esc(&format!("{before}{}", e.name()).to_lowercase()),
-                esc(e.name()),
-                rich(e.text)
+                "<div data-n=\"{search}\"><dt><span class=\"o\">{before}</span>{name}{args}</dt>\
+<dd>{text}</dd></div>"
             );
         }
         body += "</dl></section>";
@@ -123,9 +136,16 @@ pub fn content() -> String {
         .replace("<!--COUNT-->", &count.to_string())
         .replace("<!--VERSION-->", env!("CARGO_PKG_VERSION"))
 }
+
 /// The whole page, ready to open in a browser.
 pub fn page() -> String {
-    format!("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{{margin:0}}[hidden]{{display:none!important}}</style></head><body>\n{}\n</body></html>\n", content())
+    format!(
+        "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">\
+<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\
+<style>body{{margin:0}}[hidden]{{display:none!important}}</style></head><body>\n\
+{}\n</body></html>\n",
+        content()
+    )
 }
 
 #[cfg(test)]
@@ -144,7 +164,12 @@ mod tests {
             assert!(!s.entries.is_empty(), "{}", s.title);
             let mut seen = HashSet::new();
             for e in &s.entries {
-                assert!(seen.insert(e.name()), "{} is listed twice under {}", e.name(), s.title);
+                assert!(
+                    seen.insert(e.name()),
+                    "{} is listed twice under {}",
+                    e.name(),
+                    s.title
+                );
                 assert!(
                     e.name() == "print"
                         || code.contains(&format!("\"{}\"", e.name()))
@@ -156,6 +181,7 @@ mod tests {
             }
         }
     }
+
     #[test]
     fn examples_in_the_documentation_run() {
         use crate::{scene::*, script::*};
@@ -169,11 +195,17 @@ mod tests {
             if !block.contains("fn ") {
                 continue;
             }
-            let src = block.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&");
+            let src = block
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&amp;", "&");
             let p = std::env::temp_dir().join(format!("forge-doc-{}-{n}.rhai", std::process::id()));
             std::fs::write(&p, &src).unwrap();
             let (mut sc, mut h) = (Scene::default(), ScriptHost::new());
-            let id = sc.create("Player", vec![Kind::character(), Kind::script(&p.to_string_lossy())]);
+            let id = sc.create(
+                "Player",
+                vec![Kind::character(), Kind::script(&p.to_string_lossy())],
+            );
             let cam = sc.create("Camera", vec![Kind::camera()]);
             sc.set_parent(cam, Some(id));
             let input = Input {
@@ -186,7 +218,11 @@ mod tests {
                 h.run(f, &mut sc, &input, 0.02)
             }
             std::fs::remove_file(p).ok();
-            assert!(h.log.iter().all(|l| l.0 != Level::Error), "{src}\n{:?}", h.log);
+            assert!(
+                h.log.iter().all(|l| l.0 != Level::Error),
+                "{src}\n{:?}",
+                h.log
+            );
             if src.contains("localEulerAngles") {
                 assert!(sc.get(cam).unwrap().transform.euler.x != 0.0)
             }
@@ -194,12 +230,16 @@ mod tests {
         }
         assert!(n >= 5);
     }
+
     #[test]
     fn properties_can_be_read_in_a_script() {
         // Reads every property, so a wrong name in the list is caught.
         let mut src = String::from("fn Update() { let vector = Vector3(1, 2, 3); let quaternion = Quaternion.identity; let script = gameObject.GetComponent(gameObject.GetComponent(\"Transform\").name);\n");
         src += "let ui = GameObject.Find(\"UI\"); let text = GameObject.Find(\"Label\").GetComponent(\"Text\"); let image = ui.GetComponent(\"Image\"); let button = ui.GetComponent(\"Button\"); let rectTransform = ui.GetComponent(\"RectTransform\"); let canvas = GameObject.Find(\"Canvas\").GetComponent(\"Canvas\"); let slider = GameObject.Find(\"Slider\").GetComponent(\"Slider\"); let toggle = GameObject.Find(\"Toggle\").GetComponent(\"Toggle\"); let inputField = GameObject.Find(\"Field\").GetComponent(\"InputField\");\n";
-        for s in sections().iter().filter(|s| !matches!(s.owner, "" | "fn" | "script")) {
+        for s in sections()
+            .iter()
+            .filter(|s| !matches!(s.owner, "" | "fn" | "script"))
+        {
             for e in s
                 .entries
                 .iter()
@@ -232,7 +272,10 @@ mod tests {
             sc.get_mut(id).unwrap().add(k);
         }
         let canvas = sc.create("Canvas", vec![Kind::canvas()]);
-        let ui = sc.create("UI", vec![Kind::rect(100.0, 30.0), Kind::image(), Kind::button()]);
+        let ui = sc.create(
+            "UI",
+            vec![Kind::rect(100.0, 30.0), Kind::image(), Kind::button()],
+        );
         let label = sc.create("Label", vec![Kind::rect_stretched(), Kind::text("Hi")]);
         sc.set_parent(ui, Some(canvas));
         sc.set_parent(label, Some(ui));

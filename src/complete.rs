@@ -1,4 +1,5 @@
 //! Suggestions while typing in the Script Editor.
+
 use crate::{
     api,
     highlight::{self, pieces, Kind},
@@ -10,6 +11,7 @@ use eframe::egui::{
     Align, EventFilter, Id, Key, Modifiers, Pos2, Rect, RichText, Sense, Ui,
 };
 
+/// One suggestion.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Item {
     pub name: String,
@@ -21,29 +23,55 @@ pub struct Item {
 }
 
 /// Words the engine gives every script, besides its functions.
-const WORDS: &str = "this transform gameObject rigidbody light renderer collider camera audio controller particles Input Time Debug GameObject Mathf Random Vector3 Quaternion Color Physics SceneManager Application PlayerPrefs Screen Cursor GUI Camera AudioSource RenderSettings KeyCode ForceMode Space CursorLockMode";
+const WORDS: &str = "\
+    this transform gameObject rigidbody light renderer collider camera audio controller \
+    particles Input Time Debug GameObject Mathf Random Vector3 Quaternion Color Physics \
+    SceneManager Application PlayerPrefs Screen Cursor GUI Camera AudioSource RenderSettings \
+    KeyCode ForceMode Space CursorLockMode";
+
 /// Names behind a dot that aren't in the documentation list.
 const CHOICES: [(&str, &str); 4] = [
-    ("ForceMode", "Force Impulse Acceleration VelocityChange"), ("Space", "Self World"), ("CursorLockMode", "None Locked"),
-    ("KeyCode", "Space Return Escape Tab Backspace LeftShift LeftControl LeftAlt UpArrow DownArrow LeftArrow RightArrow A B C D E F G H I J K L M N O P Q R S T U V W X Y Z Alpha0 Alpha1 Alpha2 Alpha3 Alpha4 Alpha5 Alpha6 Alpha7 Alpha8 Alpha9"),
+    ("ForceMode", "Force Impulse Acceleration VelocityChange"),
+    ("Space", "Self World"),
+    ("CursorLockMode", "None Locked"),
+    (
+        "KeyCode",
+        "Space Return Escape Tab Backspace LeftShift LeftControl LeftAlt \
+        UpArrow DownArrow LeftArrow RightArrow \
+        A B C D E F G H I J K L M N O P Q R S T U V W X Y Z \
+        Alpha0 Alpha1 Alpha2 Alpha3 Alpha4 Alpha5 Alpha6 Alpha7 Alpha8 Alpha9",
+    ),
 ];
-const VECTORS: &str = " point normal localEulerAngles lossyScale angularVelocity center size gravity down left back endColor position localPosition eulerAngles localScale forward right up velocity color emission mousePosition zero one normalized ";
-const KEYWORDS: &str = "let const fn if else switch while loop for in break continue return true false";
+
+/// Names that are always a vector or a colour.
+const VECTORS: &str = " \
+    point normal localEulerAngles lossyScale angularVelocity center size gravity down left \
+    back endColor position localPosition eulerAngles localScale forward right up velocity \
+    color emission mousePosition zero one normalized ";
+const KEYWORDS: &str =
+    "let const fn if else switch while loop for in break continue return true false";
 
 fn has(list: &str, w: &str) -> bool {
     list.split(' ').any(|x| x == w)
 }
+
 fn is_word(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
 
+/// The suggestions found so far.
 struct List {
     out: Vec<Item>,
     brackets: bool,
 }
+
 impl List {
     fn add(&mut self, name: &str, insert: String, inside: bool, note: &'static str) {
-        if !self.out.iter().any(|i| i.name == name && i.insert == insert) {
+        if !self
+            .out
+            .iter()
+            .any(|i| i.name == name && i.insert == insert)
+        {
             self.out.push(Item {
                 name: name.into(),
                 insert,
@@ -52,14 +80,17 @@ impl List {
             })
         }
     }
+
     fn word(&mut self, name: &str, note: &'static str) {
         self.add(name, name.into(), false, note)
     }
+
     fn function(&mut self, name: &str, params: bool, note: &'static str) {
         // Brackets that are already there are kept.
         let b = if self.brackets { "" } else { "()" };
         self.add(name, format!("{name}{b}"), params && !self.brackets, note)
     }
+
     fn api(&mut self, owner: &str) {
         for e in api::owner(owner) {
             match e.params() {
@@ -68,6 +99,7 @@ impl List {
             }
         }
     }
+
     fn words(&mut self, names: &str) {
         for n in names.split(' ') {
             self.word(n, "engine")
@@ -75,7 +107,8 @@ impl List {
     }
 }
 
-/// Suggestions for the word that ends at byte `at`, and where that word starts. `asked` means Ctrl+Space.
+/// Suggestions for the word that ends at byte `at`, and where that word starts. `asked` means
+/// Ctrl+Space.
 pub fn suggest(src: &str, at: usize, asked: bool) -> Option<(usize, Vec<Item>)> {
     let before = &src[..at];
     if src[at..].starts_with(is_word) {
@@ -83,11 +116,14 @@ pub fn suggest(src: &str, at: usize, asked: bool) -> Option<(usize, Vec<Item>)> 
     } // in the middle of a word
     let start = before.trim_end_matches(is_word).len();
     let typed = &src[start..at];
-    // Inside a comment, text or a number there is nothing to suggest. Checked on the code so far, since
+    // Inside a comment, text or a number there is nothing to suggest. Checked on the code so far,
+    // since
     // that is what the cursor is in.
     let probe = format!("{before}~");
     let done = pieces(&probe);
-    if matches!(done.last()?.0, Kind::Comment | Kind::Text) || typed.starts_with(|c: char| c.is_ascii_digit()) {
+    if matches!(done.last()?.0, Kind::Comment | Kind::Text)
+        || typed.starts_with(|c: char| c.is_ascii_digit())
+    {
         return None;
     }
     let code: Vec<(Kind, &str)> = pieces(&src[..start])
@@ -99,7 +135,9 @@ pub fn suggest(src: &str, at: usize, asked: bool) -> Option<(usize, Vec<Item>)> 
         .filter(|p| p.0 != Kind::Comment && !p.1.trim().is_empty())
         .collect();
     let name = |p: Option<&(Kind, &'_ str)>| {
-        p.is_some_and(|p| p.0 != Kind::Text && p.1.starts_with(|c: char| c.is_alphabetic() || c == '_'))
+        p.is_some_and(|p| {
+            p.0 != Kind::Text && p.1.starts_with(|c: char| c.is_alphabetic() || c == '_')
+        })
     };
     let last = code.last().map_or("", |p| p.1);
     let mut list = List {
@@ -123,7 +161,9 @@ pub fn suggest(src: &str, at: usize, asked: bool) -> Option<(usize, Vec<Item>)> 
                     fields.push(all[i + 1].1)
                 }
             }
-            "fn" if name(all.get(i + 1)) => fns.push((all[i + 1].1, all.get(i + 3).is_some_and(|p| p.1 != ")"))),
+            "fn" if name(all.get(i + 1)) => {
+                fns.push((all[i + 1].1, all.get(i + 3).is_some_and(|p| p.1 != ")")))
+            }
             "this"
                 if all.get(i + 1).is_some_and(|p| p.1 == ".")
                     && name(all.get(i + 2))
@@ -192,6 +232,7 @@ pub fn suggest(src: &str, at: usize, asked: bool) -> Option<(usize, Vec<Item>)> 
         if matches!(last, "let" | "const" | "for") || typed.is_empty() && !asked {
             return None;
         }
+
         // What can be seen from here: one list of names for each open { }.
         let mut scopes: Vec<Vec<&str>> = vec![vec![]];
         let (mut pending, mut coming): (Vec<&str>, Vec<&str>) = (vec![], vec![]);
@@ -203,6 +244,7 @@ pub fn suggest(src: &str, at: usize, asked: bool) -> Option<(usize, Vec<Item>)> 
                     in_fn = in_fn.or(Some(scopes.len()));
                     params = true
                 }
+
                 // Being typed: the names in a function's own brackets are new ones.
                 ")" if params => params = false,
                 "{" => {
@@ -237,6 +279,7 @@ pub fn suggest(src: &str, at: usize, asked: bool) -> Option<(usize, Vec<Item>)> 
         if params {
             return None;
         }
+
         // Nearest first. At the top level the only names are the script's variables.
         for v in scopes.iter().rev().flat_map(|s| s.iter().rev()) {
             if in_fn.is_none() {
@@ -244,9 +287,14 @@ pub fn suggest(src: &str, at: usize, asked: bool) -> Option<(usize, Vec<Item>)> 
             }
         }
         if let Some(f) = in_fn {
-            for v in scopes[f.min(scopes.len())..].iter().rev().flat_map(|s| s.iter().rev()) {
+            for v in scopes[f.min(scopes.len())..]
+                .iter()
+                .rev()
+                .flat_map(|s| s.iter().rev())
+            {
                 list.word(v, "variable")
             }
+
             // Functions reach the script's variables through `this`.
             for v in &fields {
                 list.add(v, format!("this.{v}"), false, "this.variable")
@@ -263,7 +311,9 @@ pub fn suggest(src: &str, at: usize, asked: bool) -> Option<(usize, Vec<Item>)> 
             list.word(k, "keyword")
         }
     }
-    // Names that start with what was typed. An exact match goes first, then the same capital letters.
+
+    // Names that start with what was typed. An exact match goes first, then the same capital
+    // letters.
     let low = typed.to_lowercase();
     let mut out = list.out;
     out.retain(|i| i.name.to_lowercase().starts_with(&low));
@@ -286,14 +336,18 @@ pub struct Popup {
     spot: Option<Rect>,
     clicked: bool,
 }
+
 impl Popup {
     pub fn close(&mut self) {
         *self = Self::default()
     }
+
     fn open(&self) -> bool {
         !self.items.is_empty()
     }
-    /// Call before the text box, so it doesn't see the keys used here. Returns true if Ctrl+Space was pressed.
+
+    /// Call before the text box, so it doesn't see the keys used here. Returns true if Ctrl+Space
+    /// was pressed.
     pub fn keys(&mut self, ui: &Ui, id: Id, text: &mut String) -> bool {
         let focus = ui.memory(|m| m.has_focus(id));
         let asked = focus && ui.input_mut(|i| i.consume_key(Modifiers::CTRL, Key::Space));
@@ -315,9 +369,11 @@ impl Popup {
                     self.close();
                     return asked;
                 }
+
                 // Finished typing the whole word? Then Enter is just a new line.
-                let whole =
-                    !self.moved && text.get(self.start..self.end) == Some(self.items[self.pick].insert.as_str());
+                let whole = !self.moved
+                    && text.get(self.start..self.end)
+                        == Some(self.items[self.pick].insert.as_str());
                 accept |= hit(Key::Tab) || !whole && hit(Key::Enter);
             }
             if accept {
@@ -326,6 +382,7 @@ impl Popup {
         }
         asked
     }
+
     fn accept(&mut self, ui: &Ui, id: Id, text: &mut String) {
         let item = self.items[self.pick].clone();
         if text.get(self.start..self.end).is_some() {
@@ -339,8 +396,18 @@ impl Popup {
         }
         self.close();
     }
-    /// Call after the text box. `cursor` is where the text cursor is, as a character number and on screen.
-    pub fn show(&mut self, ui: &Ui, id: Id, text: &str, changed: bool, asked: bool, cursor: Option<(usize, Rect)>) {
+
+    /// Call after the text box. `cursor` is where the text cursor is, as a character number and on
+    /// screen.
+    pub fn show(
+        &mut self,
+        ui: &Ui,
+        id: Id,
+        text: &str,
+        changed: bool,
+        asked: bool,
+        cursor: Option<(usize, Rect)>,
+    ) {
         let over = self
             .area
             .zip(ui.input(|i| i.pointer.interact_pos()))
@@ -363,6 +430,7 @@ impl Popup {
         if !self.open() {
             return;
         }
+
         // Let Escape close the box instead of leaving the text.
         ui.memory_mut(|m| {
             m.set_focus_lock_filter(
@@ -404,22 +472,23 @@ impl Popup {
                             .min_scrolled_height(ROW * 8.0)
                             .show(ui, |ui| {
                                 for (i, it) in self.items.iter().enumerate() {
-                                    let (r, resp) = ui.allocate_exact_size(egui::vec2(size.x, ROW), Sense::click());
+                                    let (r, resp) = ui.allocate_exact_size(
+                                        egui::vec2(size.x, ROW),
+                                        Sense::click(),
+                                    );
                                     if i == self.pick {
                                         ui.painter().rect_filled(r, 0.0, theme::SELECT);
                                     } else if resp.hovered() {
                                         ui.painter().rect_filled(r, 0.0, theme::HOVER);
                                     }
                                     let write = |p: Pos2, a, t: &str, size, c| {
-                                        ui.painter().with_clip_rect(r.intersect(ui.clip_rect())).text(
-                                            p,
-                                            a,
-                                            t,
-                                            egui::FontId::monospace(size),
-                                            c,
-                                        );
+                                        ui.painter()
+                                            .with_clip_rect(r.intersect(ui.clip_rect()))
+                                            .text(p, a, t, egui::FontId::monospace(size), c);
                                     };
-                                    let kind = if it.note.contains("function") || it.note.contains("called") {
+                                    let kind = if it.note.contains("function")
+                                        || it.note.contains("called")
+                                    {
                                         Kind::Function
                                     } else if it.note == "keyword" {
                                         Kind::Keyword
@@ -474,9 +543,11 @@ mod tests {
         let i = s.find('|').unwrap();
         suggest(&s.replacen('|', "", 1), i, false).map_or(vec![], |r| r.1)
     }
+
     fn inserts(s: &str) -> Vec<String> {
         at(s).into_iter().map(|i| i.insert).collect()
     }
+
     #[test]
     fn variables_and_functions_are_suggested() {
         assert_eq!(inserts("fn Update() { let health = 1; hea| }"), ["health"]);
@@ -498,16 +569,24 @@ mod tests {
         assert_eq!(inserts("fn f() { hel|(1) } fn helper(x) {}"), ["helper"]);
         assert_eq!(inserts("fn f() { let Speed = 1; spe| }"), ["Speed"]);
     }
+
     #[test]
     fn script_variables_go_through_this() {
-        assert_eq!(inserts("let speed = 9.0;\nfn Update() { spe| }"), ["this.speed"]);
-        assert_eq!(inserts("let speed = 9.0;\nfn Update() { this.s| }"), ["speed"]);
+        assert_eq!(
+            inserts("let speed = 9.0;\nfn Update() { spe| }"),
+            ["this.speed"]
+        );
+        assert_eq!(
+            inserts("let speed = 9.0;\nfn Update() { this.s| }"),
+            ["speed"]
+        );
         assert_eq!(
             inserts("fn Start() { this.hits = 0; }\nfn Update() { this.hi| }"),
             ["hits"]
         );
         assert_eq!(inserts("let speed = 9.0;\nlet twice = spe|"), ["speed"]);
     }
+
     #[test]
     fn names_out_of_reach_are_left_out() {
         assert!(inserts("fn a() { let secret = 1; }\nfn b() { sec| }").is_empty());
@@ -516,6 +595,7 @@ mod tests {
         assert!(inserts("fn a() { let val| }").is_empty()); // naming something new
         assert!(inserts("fn a(tra| ) {}").is_empty());
     }
+
     #[test]
     fn engine_names_follow_the_dot() {
         assert_eq!(inserts("fn a() { Input.GetKeyD| }"), ["GetKeyDown()"]);
@@ -526,15 +606,23 @@ mod tests {
         assert_eq!(inserts("fn OnTriggerEn|"), ["OnTriggerEnter(other)"]);
         assert!(inserts("fn a() { for i in 0..| }").is_empty());
     }
+
     #[test]
     fn quiet_in_comments_and_text() {
-        for s in ["// tra|", "let a = \"tra|\";", "fn a() { /* tra| */ }", "let a = 1|"] {
+        for s in [
+            "// tra|",
+            "let a = \"tra|\";",
+            "fn a() { /* tra| */ }",
+            "let a = 1|",
+        ] {
             assert!(inserts(s).is_empty(), "{s}")
         }
     }
+
     #[test]
     fn any_cursor_place_is_safe() {
-        let src = "let s = \"é日\"; fn f(a, b) { this.x = 1; for (i, j) in s { if a { f( } } } } /* ü";
+        let src =
+            "let s = \"é日\"; fn f(a, b) { this.x = 1; for (i, j) in s { if a { f( } } } } /* ü";
         for (i, _) in src.char_indices().chain([(src.len(), ' ')]) {
             for asked in [true, false] {
                 suggest(src, i, asked);

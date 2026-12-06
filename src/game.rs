@@ -1,9 +1,11 @@
 //! One running game. The editor's Play mode and built games both use this.
+
 use crate::{canvas, physics::Physics, scene::*, script::*};
 use eframe::egui::{self, pos2, Color32, Rect, Ui};
 use std::time::Instant;
 
-/// Everything that moves while the game plays, so a paused script can hold on to it in its own thread.
+/// Everything that moves while the game plays, so a paused script can hold on to it in its own
+/// thread.
 pub struct Sim {
     pub scene: Scene,
     pub scripts: ScriptHost,
@@ -12,12 +14,14 @@ pub struct Sim {
     pub accum: f32,
     pub stats: Stats,
 }
+
 /// How long the last frame took, in milliseconds.
 #[derive(Clone, Copy, Default)]
 pub struct Stats {
     pub scripts: f32,
     pub physics: f32,
 }
+
 impl Sim {
     /// `real` is how long the frame took; Time.timeScale is applied here.
     pub fn tick(&mut self, real: f32) {
@@ -57,17 +61,20 @@ impl Sim {
         self.particles(dt);
         if let Some(path) = self.scripts.load.take() {
             match Scene::load(&path) {
-                Ok(next) => self
-                    .scripts
-                    .change_scene(&mut self.scene, next, &file_stem(&path), &self.input),
-                Err(e) => self
-                    .scripts
-                    .log
-                    .push((Level::Error, format!("Could not load the scene {path}: {e}"), None)),
+                Ok(next) => {
+                    self.scripts
+                        .change_scene(&mut self.scene, next, &file_stem(&path), &self.input)
+                }
+                Err(e) => self.scripts.log.push((
+                    Level::Error,
+                    format!("Could not load the scene {path}: {e}"),
+                    None,
+                )),
             }
         }
         self.stats.scripts += ms(t);
     }
+
     fn particles(&mut self, dt: f32) {
         let ids: Vec<Id> = self
             .scene
@@ -91,16 +98,29 @@ impl Sim {
         }
     }
 }
+
 /// Compile every script up front, so objects made while playing are ready at once.
 pub fn warm_up(host: &mut ScriptHost) {
-    for e in std::fs::read_dir("assets/Scripts").into_iter().flatten().flatten() {
+    for e in std::fs::read_dir("assets/Scripts")
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
         let n = e.file_name().to_string_lossy().into_owned();
         if n.ends_with(".rhai") {
             host.refresh(&format!("assets/Scripts/{n}"))
         }
     }
 }
-pub fn read_input(ctx: &egui::Context, old: Input, rect: Rect, focus: bool, locked: bool, dt: f32) -> Input {
+
+pub fn read_input(
+    ctx: &egui::Context,
+    old: Input,
+    rect: Rect,
+    focus: bool,
+    locked: bool,
+    dt: f32,
+) -> Input {
     ctx.input(|i| {
         let mut n = Input {
             prev: old.keys,
@@ -114,11 +134,19 @@ pub fn read_input(ctx: &egui::Context, old: Input, rect: Rect, focus: bool, lock
         } else {
             n.screen = old.screen
         }
-        if let Some(p) = i.pointer.latest_pos().filter(|_| rect.is_positive() && !locked) {
+        if let Some(p) = i
+            .pointer
+            .latest_pos()
+            .filter(|_| rect.is_positive() && !locked)
+        {
             n.mouse_pos = glam::vec2(p.x - rect.left(), rect.bottom() - p.y)
         }
         if focus {
-            n.keys = i.keys_down.iter().map(|k| k.name().to_lowercase()).collect();
+            n.keys = i
+                .keys_down
+                .iter()
+                .map(|k| k.name().to_lowercase())
+                .collect();
             for (on, name) in [
                 (i.modifiers.shift, "shift"),
                 (i.modifiers.ctrl, "ctrl"),
@@ -154,6 +182,7 @@ pub fn read_input(ctx: &egui::Context, old: Input, rect: Rect, focus: bool, lock
                     _ => {}
                 }
             }
+
             // A locked pointer stays still, so use the movement of the mouse itself.
             if let (true, Some(d)) = (locked, raw) {
                 n.mouse_delta = glam::vec2(d.x, d.y)
@@ -166,6 +195,7 @@ pub fn read_input(ctx: &egui::Context, old: Input, rect: Rect, focus: bool, lock
         n
     })
 }
+
 /// Hide or lock the pointer as the game asks. `last` remembers what was done.
 pub fn cursor(ctx: &egui::Context, locked: bool, hidden: bool, last: &mut (bool, bool)) {
     let want = (locked, hidden || locked);
@@ -197,11 +227,23 @@ pub fn draw_ui(
     draw_gui(ui, rect, gui, picture);
 }
 /// Show what OnGUI drew.
-pub fn draw_gui(ui: &Ui, rect: Rect, draws: &[Draw], mut picture: impl FnMut(&str) -> Option<egui::TextureId>) {
+pub fn draw_gui(
+    ui: &Ui,
+    rect: Rect,
+    draws: &[Draw],
+    mut picture: impl FnMut(&str) -> Option<egui::TextureId>,
+) {
     let paint = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
-    let col =
-        |c: glam::Vec3, a: f32| Color32::from(egui::Rgba::from_rgba_unmultiplied(c.x, c.y, c.z, a.clamp(0.0, 1.0)));
-    let area = |v: &glam::Vec4| Rect::from_min_size(rect.min + egui::vec2(v.x, v.y), egui::vec2(v.z, v.w));
+    let col = |c: glam::Vec3, a: f32| {
+        Color32::from(egui::Rgba::from_rgba_unmultiplied(
+            c.x,
+            c.y,
+            c.z,
+            a.clamp(0.0, 1.0),
+        ))
+    };
+    let area =
+        |v: &glam::Vec4| Rect::from_min_size(rect.min + egui::vec2(v.x, v.y), egui::vec2(v.z, v.w));
     for d in draws {
         match d {
             Draw::Fill(r, c, a) => {
@@ -255,11 +297,15 @@ pub fn draw_gui(ui: &Ui, rect: Rect, draws: &[Draw], mut picture: impl FnMut(&st
         }
     }
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;
     /// Plays a few frames of a small project made of these scripts and scenes.
-    fn sim(scripts: &[(&str, &str)], setup: impl FnOnce(&mut Scene, &dyn Fn(&str) -> String)) -> Sim {
+    fn sim(
+        scripts: &[(&str, &str)],
+        setup: impl FnOnce(&mut Scene, &dyn Fn(&str) -> String),
+    ) -> Sim {
         static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let dir = std::env::temp_dir().join(format!(
             "forge-game-{}-{}",
@@ -286,9 +332,11 @@ mod tests {
         setup(&mut s.scene, &path);
         s
     }
+
     fn logs(s: &Sim) -> Vec<&str> {
         s.scripts.log.iter().map(|l| l.1.as_str()).collect()
     }
+
     #[test]
     fn callbacks_come_in_unitys_order() {
         let mut s = sim(
@@ -323,6 +371,7 @@ mod tests {
         assert_eq!(logs(&s), ["enable", "disable", "destroy"]);
         assert!(s.scene.objects.is_empty());
     }
+
     #[test]
     fn scripts_can_use_each_other() {
         let mut s = sim(&[
@@ -347,10 +396,16 @@ mod tests {
         for _ in 0..10 {
             s.tick(0.02)
         }
+
         // The message back arrives once Start is over.
         assert_eq!(logs(&s), ["10", "10", "0", "true", "later 1", "false"]);
-        assert_eq!(s.scene.objects.len(), 2, "the copy died, the original lives");
+        assert_eq!(
+            s.scene.objects.len(),
+            2,
+            "the copy died, the original lives"
+        );
     }
+
     #[test]
     fn unity_functions_give_unitys_answers() {
         let mut s = sim(
@@ -417,8 +472,13 @@ mod tests {
         }
         assert_eq!(logs(&s), ["B (GameObject)", "true"]);
         assert!(s.scene.env.fog && s.scene.gravity.y == -1.0 && s.scripts.locked);
-        assert!((s.scripts.time - 0.05).abs() < 1e-4, "half speed: {}", s.scripts.time);
+        assert!(
+            (s.scripts.time - 0.05).abs() < 1e-4,
+            "half speed: {}",
+            s.scripts.time
+        );
     }
+
     #[test]
     fn buttons_and_mouse_events() {
         let mut s = sim(&[("G", r#"
@@ -444,7 +504,15 @@ mod tests {
             s.input.text = text.into();
             s.tick(0.02);
             let l = s.scripts.log.drain(..).map(|l| l.1).collect::<Vec<_>>();
-            (l, s.scripts.live.values().next().map(|i| i.this.to_string()).unwrap())
+            (
+                l,
+                s.scripts
+                    .live
+                    .values()
+                    .next()
+                    .map(|i| i.this.to_string())
+                    .unwrap(),
+            )
         };
         assert!(go(50.0, 20.0, false, "").0.is_empty());
         assert_eq!(go(50.0, 20.0, true, "").0, ["fire"]);
@@ -460,6 +528,7 @@ mod tests {
         assert_eq!(go(400.0, 300.0, false, "").0, ["up"]);
         assert_eq!(go(700.0, 500.0, false, "").0, ["exit"]);
     }
+
     #[test]
     fn touching_messages_and_particles() {
         let mut s = sim(
@@ -471,7 +540,9 @@ mod tests {
                 s.create_primitive(MeshKind::Plane);
                 let t = s.create(
                     "Zone",
-                    vec![Kind::collider(ColliderShape::Box { size: glam::Vec3::ONE })],
+                    vec![Kind::collider(ColliderShape::Box {
+                        size: glam::Vec3::ONE,
+                    })],
                 );
                 s.get_mut(t).unwrap().collider_mut().unwrap().is_trigger = true;
                 s.get_mut(t).unwrap().transform.position.y = 4.0;
@@ -487,9 +558,17 @@ mod tests {
             s.tick(0.02)
         }
         assert_eq!(logs(&s), ["trigger Zone", "out", "in Plane"]);
-        let n = s.scene.objects.values().find_map(|o| o.particles()).unwrap().live.len();
+        let n = s
+            .scene
+            .objects
+            .values()
+            .find_map(|o| o.particles())
+            .unwrap()
+            .live
+            .len();
         assert!((20..50).contains(&n), "{n} particles");
     }
+
     #[test]
     fn scenes_change_and_chosen_objects_stay() {
         let mut s = sim(

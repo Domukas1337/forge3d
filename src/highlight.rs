@@ -1,10 +1,12 @@
 //! Colours Rhai code in the Script Editor.
+
 use crate::theme;
 use eframe::egui::{
     text::{LayoutJob, TextFormat},
     Color32, FontId,
 };
 
+/// What a piece of code is, which decides its colour.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Kind {
     Plain,
@@ -19,9 +21,20 @@ pub enum Kind {
     Symbol,
 }
 
-const KEYWORDS: &str = " let const fn private if else switch while loop do until for in break continue return throw try catch import export as ";
-const ENGINE: &str = " this transform gameObject rigidbody light renderer collider camera audio controller particles Input Time Debug GameObject Mathf Random Vector3 Vector2 Color Quaternion Rect Physics SceneManager Application PlayerPrefs Screen Cursor GUI Camera AudioSource RenderSettings KeyCode ForceMode Space CursorLockMode PrimitiveType LightType Destroy Instantiate DontDestroyOnLoad Invoke InvokeRepeating CancelInvoke IsInvoking Exists ";
-const CALLBACKS: &str = " Awake OnEnable Start Update LateUpdate FixedUpdate OnGUI OnDisable OnDestroy OnApplicationQuit OnCollisionEnter OnCollisionStay OnCollisionExit OnTriggerEnter OnTriggerStay OnTriggerExit OnMouseDown OnMouseUp OnMouseUpAsButton OnMouseEnter OnMouseExit OnMouseOver OnMouseDrag OnClick OnValueChanged OnEndEdit ";
+const KEYWORDS: &str = " \
+    let const fn private if else switch while loop do until for in break continue return \
+    throw try catch import export as ";
+const ENGINE: &str = " \
+    this transform gameObject rigidbody light renderer collider camera audio controller \
+    particles Input Time Debug GameObject Mathf Random Vector3 Vector2 Color Quaternion Rect \
+    Physics SceneManager Application PlayerPrefs Screen Cursor GUI Camera AudioSource \
+    RenderSettings KeyCode ForceMode Space CursorLockMode PrimitiveType LightType Destroy \
+    Instantiate DontDestroyOnLoad Invoke InvokeRepeating CancelInvoke IsInvoking Exists ";
+const CALLBACKS: &str = " \
+    Awake OnEnable Start Update LateUpdate FixedUpdate OnGUI OnDisable OnDestroy \
+    OnApplicationQuit OnCollisionEnter OnCollisionStay OnCollisionExit OnTriggerEnter \
+    OnTriggerStay OnTriggerExit OnMouseDown OnMouseUp OnMouseUpAsButton OnMouseEnter \
+    OnMouseExit OnMouseOver OnMouseDrag OnClick OnValueChanged OnEndEdit ";
 
 /// Splits code into coloured pieces. Every byte lands in exactly one piece, in order.
 pub fn pieces(src: &str) -> Vec<(Kind, &str)> {
@@ -72,13 +85,16 @@ pub fn pieces(src: &str) -> Vec<(Kind, &str)> {
             (Kind::Symbol, c.len_utf8())
         };
         if !c.is_whitespace() && kind != Kind::Comment {
-            after_dot = c == '.' && next != Some('.') && !out.last().is_some_and(|l: &(Kind, &str)| l.1 == ".")
+            after_dot = c == '.'
+                && next != Some('.')
+                && !out.last().is_some_and(|l: &(Kind, &str)| l.1 == ".")
         }
         out.push((kind, &rest[..len]));
         rest = &rest[len..];
     }
     out
 }
+
 fn block_comment(s: &str) -> usize {
     let (mut depth, mut i) = (0, 0);
     while i < s.len() {
@@ -97,6 +113,7 @@ fn block_comment(s: &str) -> usize {
     }
     s.len()
 }
+
 fn quoted(s: &str, q: char) -> usize {
     let mut escaped = false;
     for (i, c) in s.char_indices().skip(1) {
@@ -114,6 +131,7 @@ fn quoted(s: &str, q: char) -> usize {
     }
     s.len()
 }
+
 fn number(s: &str) -> usize {
     let b = s.as_bytes();
     if s.len() > 2 && b[0] == b'0' && matches!(b[1], b'x' | b'X' | b'b' | b'B' | b'o' | b'O') {
@@ -141,6 +159,7 @@ fn number(s: &str) -> usize {
     }
     i
 }
+
 pub fn color(k: Kind) -> Color32 {
     match k {
         Kind::Plain => theme::TEXT,
@@ -154,6 +173,7 @@ pub fn color(k: Kind) -> Color32 {
         Kind::Symbol => Color32::from_rgb(0xB8, 0xA0, 0xAA),
     }
 }
+
 pub fn job(src: &str, size: f32) -> LayoutJob {
     let mut j = LayoutJob::default();
     j.wrap.max_width = f32::INFINITY;
@@ -181,12 +201,18 @@ mod tests {
             .filter(|p| !p.1.trim().is_empty() && p.0 != Kind::Symbol)
             .collect()
     }
+
     #[test]
     fn words_get_the_right_colour() {
         use Kind::*;
         assert_eq!(
             kinds("let a = 1.5; // hi"),
-            [(Keyword, "let"), (Plain, "a"), (Number, "1.5"), (Comment, "// hi")]
+            [
+                (Keyword, "let"),
+                (Plain, "a"),
+                (Number, "1.5"),
+                (Comment, "// hi")
+            ]
         );
         assert_eq!(
             kinds("fn Update() { foo(this.speed) }"),
@@ -210,14 +236,27 @@ mod tests {
         );
         assert_eq!(
             kinds("x.light.Set(true)"),
-            [(Plain, "x"), (Property, "light"), (Function, "Set"), (Constant, "true")]
+            [
+                (Plain, "x"),
+                (Property, "light"),
+                (Function, "Set"),
+                (Constant, "true")
+            ]
         );
-        assert_eq!(kinds(r#""a \" if" if"#), [(Text, r#""a \" if""#), (Keyword, "if")]);
+        assert_eq!(
+            kinds(r#""a \" if" if"#),
+            [(Text, r#""a \" if""#), (Keyword, "if")]
+        );
         assert_eq!(
             kinds("/* a /* b */ c */ 0xFF 1e-3"),
-            [(Comment, "/* a /* b */ c */"), (Number, "0xFF"), (Number, "1e-3")]
+            [
+                (Comment, "/* a /* b */ c */"),
+                (Number, "0xFF"),
+                (Number, "1e-3")
+            ]
         );
     }
+
     #[test]
     fn half_typed_code_loses_nothing() {
         let src = "let s = \"é\\\n`日本\n/* ü 'x fn f( 1. 2.e 0x \u{1F600}\"";

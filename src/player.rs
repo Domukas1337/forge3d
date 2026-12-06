@@ -1,4 +1,5 @@
 //! A built game: the engine without the editor.
+
 use crate::{
     audio::Audio,
     build::GameInfo,
@@ -11,6 +12,7 @@ use crate::{
 use eframe::egui::{self, pos2, Color32, Rect, Sense};
 use std::io::Write;
 
+/// The window of a built game.
 pub struct Player {
     sim: Sim,
     renderer: Renderer,
@@ -22,6 +24,7 @@ pub struct Player {
     done: bool,
     shot: Option<(String, u32)>,
 }
+
 impl Player {
     pub fn new(cc: &eframe::CreationContext, info: GameInfo, shot: Option<String>) -> Self {
         let about = info.about();
@@ -34,9 +37,11 @@ impl Player {
         game::warm_up(&mut scripts);
         let first = info.scenes.first().cloned().unwrap_or_default();
         let scene = Scene::load(&first).unwrap_or_else(|e| {
-            scripts
-                .log
-                .push((Level::Error, format!("Could not load the scene {first}: {e}"), None));
+            scripts.log.push((
+                Level::Error,
+                format!("Could not load the scene {first}: {e}"),
+                None,
+            ));
             Scene::new_default()
         });
         scripts.scene_name = file_stem(&first);
@@ -59,6 +64,7 @@ impl Player {
             shot: shot.map(|s| (s, 0)),
         }
     }
+
     fn write(&mut self, l: &str) {
         eprintln!("{l}");
         if let Some(f) = &mut self.log {
@@ -66,6 +72,7 @@ impl Player {
         }
     }
 }
+
 impl eframe::App for Player {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         // The scripts have said goodbye. Another frame would start them all over again.
@@ -76,8 +83,17 @@ impl eframe::App for Player {
         let focus = ctx.input(|i| i.focused) || self.shot.is_some();
         let dt = ctx.input(|i| i.stable_dt).min(0.1);
         let locked = self.sim.scripts.locked && focus;
-        self.sim.input = game::read_input(ctx, std::mem::take(&mut self.sim.input), rect, focus, locked, dt);
-        if ctx.input(|i| i.key_pressed(egui::Key::F11) || i.modifiers.alt && i.key_pressed(egui::Key::Enter)) {
+        self.sim.input = game::read_input(
+            ctx,
+            std::mem::take(&mut self.sim.input),
+            rect,
+            focus,
+            locked,
+            dt,
+        );
+        if ctx.input(|i| {
+            i.key_pressed(egui::Key::F11) || i.modifiers.alt && i.key_pressed(egui::Key::Enter)
+        }) {
             self.sim.scripts.fullscreen = Some(!self.full)
         }
         self.sim.tick(dt);
@@ -128,7 +144,10 @@ impl eframe::App for Player {
             });
         for (level, text, loc) in std::mem::take(&mut self.sim.scripts.log) {
             let at = loc.map_or(String::new(), |l| format!(" ({}:{})", l.path, l.line));
-            self.write(&format!("[{}] {text}{at}", ["info", "warn", "error"][level as usize]));
+            self.write(&format!(
+                "[{}] {text}{at}",
+                ["info", "warn", "error"][level as usize]
+            ));
         }
         let errors: Vec<String> = self
             .renderer
@@ -153,7 +172,10 @@ impl eframe::App for Player {
         if (self.sim.scripts.quit || closing) && !self.done {
             self.done = true;
             let Sim {
-                scripts, scene, input, ..
+                scripts,
+                scene,
+                input,
+                ..
             } = &mut self.sim;
             scripts.quit(scene, input);
             self.audio.stop_all();

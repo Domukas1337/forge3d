@@ -1,5 +1,6 @@
 //! Runs the game's Rhai scripts: when each function is called, and what they share.
 //! `bind.rs` has the functions they can use.
+
 use crate::{
     bind::*,
     debug::{self, Dbg, Loc, Var},
@@ -16,12 +17,15 @@ use std::{
     time::SystemTime,
 };
 
+/// How serious a Console message is.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Level {
     Info,
     Warn,
     Error,
 }
+
+/// What the keyboard and mouse are doing this frame.
 #[derive(Default, Clone)]
 pub struct Input {
     pub keys: HashSet<String>,
@@ -40,11 +44,17 @@ pub struct Input {
     /// Horizontal and Vertical, eased.
     pub smooth: Vec2,
 }
+
 impl Input {
     pub fn raw(&self) -> Vec2 {
         let k = |a: &str, b: &str| (self.keys.contains(a) || self.keys.contains(b)) as i32;
-        ivec2(k("d", "right") - k("a", "left"), k("w", "up") - k("s", "down")).as_vec2()
+        ivec2(
+            k("d", "right") - k("a", "left"),
+            k("w", "up") - k("s", "down"),
+        )
+        .as_vec2()
     }
+
     /// Unity's defaults: full speed after a third of a second, and turning round starts from zero.
     pub fn ease(&mut self, old: Vec2, dt: f32) {
         let raw = self.raw();
@@ -53,6 +63,7 @@ impl Input {
             self.smooth[i] = from + (raw[i] - from).clamp(-3.0 * dt, 3.0 * dt);
         }
     }
+
     pub fn axis(&self, name: &str, raw: bool) -> f64 {
         let move_by = if raw { self.raw() } else { self.smooth };
         match name {
@@ -64,6 +75,7 @@ impl Input {
             _ => 0.0,
         }
     }
+
     /// Is this key or button held: now, and in the frame before?
     pub fn held(&self, name: &str) -> (bool, bool) {
         if let Some(i) = name
@@ -76,6 +88,7 @@ impl Input {
         (self.keys.contains(name), self.prev.contains(name))
     }
 }
+
 /// Both spellings of a key: ours ("ctrl") and Unity's ("LeftControl").
 pub fn key_name(k: &str) -> String {
     let k = k.to_lowercase();
@@ -93,7 +106,10 @@ pub fn key_name(k: &str) -> String {
             .map_or(k.clone(), Into::into),
     }
 }
+
+/// A Console message, and the line it came from.
 pub type LogEntry = (Level, String, Option<Loc>);
+
 /// A line drawn by Debug.DrawLine and friends. `until` is in game time.
 #[derive(Clone, Copy)]
 pub struct DebugLine {
@@ -102,6 +118,7 @@ pub struct DebugLine {
     pub color: Vec3,
     pub until: f32,
 }
+
 /// Something OnGUI drew this frame. Rectangles are x, y, width, height from the top left.
 #[derive(Clone, Debug)]
 pub enum Draw {
@@ -116,6 +133,8 @@ pub enum Draw {
     },
     Image(Vec4, String, Vec3, f32),
 }
+
+/// Something a script asked the sound player to do.
 #[derive(Clone, Debug)]
 pub enum Sound {
     Play(Id),
@@ -129,6 +148,8 @@ pub enum Sound {
         at: Option<Vec3>,
     },
 }
+
+/// How OnGUI draws, until a script changes it.
 pub struct Style {
     pub color: Vec3,
     pub back: Vec3,
@@ -136,6 +157,7 @@ pub struct Style {
     pub size: f32,
     pub align: char,
 }
+
 impl Default for Style {
     fn default() -> Self {
         Self {
@@ -147,6 +169,7 @@ impl Default for Style {
         }
     }
 }
+
 /// What the game is called and where it runs.
 #[derive(Clone, Default)]
 pub struct About {
@@ -156,6 +179,7 @@ pub struct About {
     pub editor: bool,
     pub scenes: Vec<String>,
 }
+
 impl About {
     /// Where the game may save its own files. Nothing until the game has a name.
     pub fn folder(&self) -> Option<std::path::PathBuf> {
@@ -195,15 +219,20 @@ impl About {
     }
 }
 
+/// A script that is ready to run.
 pub struct Compiled {
     ast: AST,
     pub defaults: Vec<(String, Dynamic)>,
     fns: HashMap<String, usize>,
 }
+
+/// A compiled script or its mistake, and when the file was last changed.
 struct Cached {
     mtime: Option<SystemTime>,
     result: Result<Arc<Compiled>, (String, Option<u32>)>,
 }
+
+/// A running copy of a script on one object.
 pub struct Instance {
     pub this: Dynamic,
     awake: bool,
@@ -212,6 +241,7 @@ pub struct Instance {
     failed: bool,
     pub busy: bool,
 }
+
 impl Instance {
     fn new(this: Map) -> Self {
         Self {
@@ -224,14 +254,19 @@ impl Instance {
         }
     }
 }
+
 /// A script on an object: the object, and the script's file.
 pub type Key = (Id, String);
+
+/// A function that Invoke will call later.
 pub struct Timer {
     pub key: Key,
     pub name: String,
     pub at: f32,
     pub every: Option<f32>,
 }
+
+/// Something waiting to be destroyed.
 #[derive(Clone)]
 pub enum Doomed {
     Object(Id),
@@ -279,6 +314,7 @@ pub struct State {
     hover: Option<Id>,
     pressed: Option<Id>,
 }
+
 impl State {
     pub fn prefs(&mut self) -> &mut BTreeMap<String, FieldValue> {
         let file = self.about.folder().map(|f| f.join("prefs.json"));
@@ -288,11 +324,14 @@ impl State {
                 .unwrap_or_default()
         })
     }
+
     pub fn save_prefs(&mut self) -> Result<(), String> {
         if !std::mem::take(&mut self.prefs_changed) {
             return Ok(());
         }
-        let Some(dir) = self.about.folder() else { return Ok(()) };
+        let Some(dir) = self.about.folder() else {
+            return Ok(());
+        };
         let text = serde_json::to_string_pretty(self.prefs()).map_err(|e| e.to_string())?;
         std::fs::create_dir_all(&dir)
             .and_then(|_| std::fs::write(dir.join("prefs.json.tmp"), text))
@@ -300,6 +339,7 @@ impl State {
             .map_err(|e| format!("Could not save PlayerPrefs: {e}"))
     }
 }
+
 /// Everything scripts can touch while they run.
 #[derive(Default)]
 pub struct Ctx {
@@ -326,12 +366,14 @@ pub fn log(l: Level, s: String, loc: Option<Loc>) {
         }
     })
 }
+
 pub fn here(n: &rhai::NativeCallContext) -> Option<Loc> {
     Some(Loc {
         path: n.call_source()?.into(),
         line: n.call_position().line()? as u32,
     })
 }
+
 pub fn draw(lines: &[(Vec3, Vec3)], color: Vec3, secs: f32) {
     ctx(|c| {
         // Keep lines from FixedUpdate until the next fixed step, so they don't flicker.
@@ -342,6 +384,7 @@ pub fn draw(lines: &[(Vec3, Vec3)], color: Vec3, secs: f32) {
         }
     })
 }
+
 pub fn sphere_lines(c: Vec3, r: f32) -> Vec<(Vec3, Vec3)> {
     let mut v = vec![];
     for (x, y) in [(Vec3::X, Vec3::Y), (Vec3::Y, Vec3::Z), (Vec3::Z, Vec3::X)] {
@@ -353,13 +396,21 @@ pub fn sphere_lines(c: Vec3, r: f32) -> Vec<(Vec3, Vec3)> {
     }
     v
 }
+
 pub fn box_lines(c: Vec3, size: Vec3) -> Vec<(Vec3, Vec3)> {
-    let p = |i: usize| c + (vec3((i & 1) as f32, (i >> 1 & 1) as f32, (i >> 2 & 1) as f32) - 0.5) * size;
+    let p = |i: usize| {
+        c + (vec3((i & 1) as f32, (i >> 1 & 1) as f32, (i >> 2 & 1) as f32) - 0.5) * size
+    };
     (0..8)
-        .flat_map(|i| (0..3).filter(move |b| i & (1 << b) == 0).map(move |b| (i, i | 1 << b)))
+        .flat_map(|i| {
+            (0..3)
+                .filter(move |b| i & (1 << b) == 0)
+                .map(move |b| (i, i | 1 << b))
+        })
         .map(|(a, b)| (p(a), p(b)))
         .collect()
 }
+
 pub fn show(v: &Dynamic) -> String {
     if let Some(v) = v.clone().try_cast::<Vec3>() {
         return format!("({:.2}, {:.2}, {:.2})", v.x, v.y, v.z);
@@ -376,6 +427,7 @@ pub fn show(v: &Dynamic) -> String {
     }
     v.to_string()
 }
+
 /// A script value as a debugger shows it.
 pub fn describe(name: &str, d: &Dynamic, depth: usize) -> Var {
     let mut v = Var {
@@ -393,9 +445,10 @@ pub fn describe(name: &str, d: &Dynamic, depth: usize) -> Var {
     let handle = |v: &mut Var, id: Id, kind: &str| {
         v.kind = kind.into();
         v.value = ctx(|c| {
-            c.scene
-                .get(id)
-                .map_or_else(|| format!("{kind} (destroyed)"), |o| format!("{kind} \"{}\"", o.name))
+            c.scene.get(id).map_or_else(
+                || format!("{kind} (destroyed)"),
+                |o| format!("{kind} \"{}\"", o.name),
+            )
         });
         if depth < 4 {
             v.children = object_vars(id)
@@ -413,7 +466,11 @@ pub fn describe(name: &str, d: &Dynamic, depth: usize) -> Var {
     } else if let Some((id, kind)) = handle_of(&d) {
         handle(&mut v, id, &kind)
     } else if let (true, Some(m)) = (depth < 4, d.clone().try_cast::<Map>()) {
-        v.children = m.iter().take(500).map(|(k, x)| describe(k, x, depth + 1)).collect();
+        v.children = m
+            .iter()
+            .take(500)
+            .map(|(k, x)| describe(k, x, depth + 1))
+            .collect();
     } else if let (true, Some(a)) = (depth < 4, d.try_cast::<rhai::Array>()) {
         v.children = a
             .iter()
@@ -424,9 +481,12 @@ pub fn describe(name: &str, d: &Dynamic, depth: usize) -> Var {
     }
     v
 }
+
 fn object_vars(id: Id) -> Vec<Var> {
     ctx(|c| {
-        let Some(o) = c.scene.get(id) else { return vec![] };
+        let Some(o) = c.scene.get(id) else {
+            return vec![];
+        };
         let leaf = |n: &str, t: String| Var {
             name: n.into(),
             value: t,
@@ -457,9 +517,11 @@ fn object_vars(id: Id) -> Vec<Var> {
         v
     })
 }
+
 pub fn describe_object() -> Vec<Var> {
     object_vars(ctx(|c| c.cur))
 }
+
 pub fn to_field(d: &Dynamic) -> Option<FieldValue> {
     if let Ok(f) = d.as_float() {
         return Some(FieldValue::Float(f));
@@ -475,6 +537,7 @@ pub fn to_field(d: &Dynamic) -> Option<FieldValue> {
     }
     d.clone().try_cast::<Vec3>().map(FieldValue::Vec3)
 }
+
 pub fn from_field(f: &FieldValue) -> Dynamic {
     match f {
         FieldValue::Float(v) => (*v).into(),
@@ -485,30 +548,35 @@ pub fn from_field(f: &FieldValue) -> Dynamic {
     }
 }
 
+/// Runs all scripts of a game.
 pub struct ScriptHost {
     engine: Engine,
     st: State,
     active: bool,
     dbg: Arc<Dbg>,
 }
+
 impl Deref for ScriptHost {
     type Target = State;
     fn deref(&self) -> &State {
         &self.st
     }
 }
+
 impl DerefMut for ScriptHost {
     fn deref_mut(&mut self) -> &mut State {
         &mut self.st
     }
 }
 
+/// What happened when a script's function was called.
 pub enum Called {
     No,
     Busy,
     Done(Dynamic),
     Failed(Box<EvalAltResult>),
 }
+
 /// Runs one function of one script. `dbg` is left out for calls made by other scripts.
 pub fn run_fn(
     engine: &Engine,
@@ -547,8 +615,11 @@ pub fn run_fn(
         Some(Ok(r)) => r,
     };
     args.truncate(want); // a script may leave out parameters it doesn't need
-    let opts = CallFnOptions::new().eval_ast(false).bind_this_ptr(&mut this);
-    let go = || engine.call_fn_with_options::<Dynamic>(opts, &mut Scope::new(), &comp.ast, name, args);
+    let opts = CallFnOptions::new()
+        .eval_ast(false)
+        .bind_this_ptr(&mut this);
+    let go =
+        || engine.call_fn_with_options::<Dynamic>(opts, &mut Scope::new(), &comp.ast, name, args);
     let r = match dbg {
         Some(d) => d.in_call(go),
         None => go(),
@@ -567,6 +638,7 @@ pub fn run_fn(
         Err(e) => Called::Failed(e),
     }
 }
+
 /// Writes down why a script stopped.
 pub fn report(key: &Key, e: &EvalAltResult) {
     if matches!(e.unwrap_inner(), EvalAltResult::ErrorTerminated(..)) {
@@ -583,9 +655,11 @@ pub fn report(key: &Key, e: &EvalAltResult) {
         loc,
     );
 }
+
 pub fn scripts_on(id: Id) -> Vec<Key> {
     ctx(|c| c.st.live.keys().filter(|k| k.0 == id).cloned().collect())
 }
+
 /// Call a function on every script of an object, now or as soon as those scripts are free.
 pub fn message(engine: &Engine, id: Id, name: &str, args: &[Dynamic]) {
     ensure_all(id);
@@ -601,6 +675,7 @@ pub fn message(engine: &Engine, id: Id, name: &str, args: &[Dynamic]) {
         }
     }
 }
+
 /// Make sure the scripts on a new object can be used straight away.
 pub fn ensure_all(id: Id) {
     ctx(|c| {
@@ -619,6 +694,7 @@ pub fn ensure_all(id: Id) {
         }
     })
 }
+
 fn fresh(comp: &Compiled, s: &Script) -> Map {
     comp.defaults
         .iter()
@@ -636,6 +712,7 @@ impl ScriptHost {
     pub fn new() -> Self {
         Self::with_debugger(Arc::default())
     }
+
     pub fn with_debugger(dbg: Arc<Dbg>) -> Self {
         Self {
             engine: build_engine(dbg.clone()),
@@ -644,6 +721,7 @@ impl ScriptHost {
             dbg,
         }
     }
+
     /// Drop all running scripts (called on Play and Stop).
     pub fn reset(&mut self) {
         if let Err(e) = self.st.save_prefs() {
@@ -657,6 +735,7 @@ impl ScriptHost {
             ..Default::default()
         };
     }
+
     /// Move the game clock on, and drop debug lines whose time is up.
     pub fn advance(&mut self, dt: f32, unscaled: f32) {
         self.st.time += dt;
@@ -666,9 +745,11 @@ impl ScriptHost {
         let t = self.st.time;
         self.st.lines.retain(|l| l.until >= t);
     }
+
     pub fn running(&self) -> usize {
         self.st.live.len()
     }
+
     /// The current variables of the scripts on an object, for the Debug tab.
     pub fn live_vars(&self, id: Id) -> Vec<(String, Vec<Var>)> {
         self.st
@@ -678,6 +759,7 @@ impl ScriptHost {
             .map(|(k, i)| (file_stem(&k.1), describe("this", &i.this, 0).children))
             .collect()
     }
+
     fn state<R>(&mut self, f: impl FnOnce(&mut State) -> R) -> R {
         if self.active {
             ctx(|c| f(&mut c.st))
@@ -696,7 +778,9 @@ impl ScriptHost {
         let mut scope = Scope::new();
         let ran = self.engine.run_ast_with_scope(&mut scope, &ast);
         if !self.active {
-            self.st.log.append(&mut ctx(|c| std::mem::take(&mut c.st.log)))
+            self.st
+                .log
+                .append(&mut ctx(|c| std::mem::take(&mut c.st.log)))
         }
         ran.map_err(|e| (e.to_string(), error_line(&e)))?;
         let mut defaults: Vec<(String, Dynamic)> = vec![];
@@ -711,6 +795,7 @@ impl ScriptHost {
             .collect();
         Ok(Compiled { ast, defaults, fns })
     }
+
     /// Compile if new or changed on disk.
     pub fn refresh(&mut self, path: &str) {
         let mtime = std::fs::metadata(path).and_then(|m| m.modified()).ok();
@@ -734,7 +819,13 @@ impl ScriptHost {
         })
     }
     /// Call functions on objects' scripts from outside a frame, such as those a UI control asks for.
-    pub fn send(&mut self, scene: &mut Scene, input: &Input, dt: f32, calls: &[crate::canvas::Call]) {
+    pub fn send(
+        &mut self,
+        scene: &mut Scene,
+        input: &Input,
+        dt: f32,
+        calls: &[crate::canvas::Call],
+    ) {
         self.begin(scene, input, dt);
         for c in calls {
             let args: Vec<Dynamic> = c.arg.iter().map(from_field).collect();
@@ -749,10 +840,13 @@ impl ScriptHost {
             s.cache
                 .get(path)
                 .and_then(|c| {
-                    c.result
-                        .as_ref()
-                        .ok()
-                        .map(|r| r.fns.iter().filter(|f| *f.1 == params).map(|f| f.0.clone()).collect())
+                    c.result.as_ref().ok().map(|r| {
+                        r.fns
+                            .iter()
+                            .filter(|f| *f.1 == params)
+                            .map(|f| f.0.clone())
+                            .collect()
+                    })
                 })
                 .unwrap_or_default()
         });
@@ -764,8 +858,15 @@ impl ScriptHost {
             self.refresh(&p)
         }
     }
+
     pub fn error(&self, path: &str) -> Option<&str> {
-        self.st.cache.get(path)?.result.as_ref().err().map(|s| s.0.as_str())
+        self.st
+            .cache
+            .get(path)?
+            .result
+            .as_ref()
+            .err()
+            .map(|s| s.0.as_str())
     }
     /// The last error from loading the saved file, and its line if known.
     pub fn error_at(&self, path: &str) -> Option<(&str, Option<u32>)> {
@@ -795,6 +896,7 @@ impl ScriptHost {
             Err(_) => vec![],
         }
     }
+
     fn begin(&mut self, scene: &mut Scene, input: &Input, dt: f32) {
         self.active = true;
         ctx(|c| {
@@ -812,6 +914,7 @@ impl ScriptHost {
             }
         });
     }
+
     fn end(&mut self, scene: &mut Scene) {
         self.settle();
         ctx(|c| {
@@ -820,11 +923,13 @@ impl ScriptHost {
         });
         self.active = false;
     }
+
     fn call(&self, key: &Key, name: &str, args: Vec<Dynamic>, force: bool) {
         if let Called::Failed(e) = run_fn(&self.engine, Some(&self.dbg), key, name, args, force) {
             report(key, &e)
         }
     }
+
     /// Deliver waiting messages and remove what was destroyed.
     fn settle(&self) {
         for _ in 0..100 {
@@ -862,7 +967,8 @@ impl ScriptHost {
                         }
                         ctx(|c| {
                             if let Some(o) = c.scene.get_mut(id) {
-                                if let Some(i) = o.components.iter().position(|c| c.kind.is(&name)) {
+                                if let Some(i) = o.components.iter().position(|c| c.kind.is(&name))
+                                {
                                     o.components.remove(i);
                                 }
                             }
@@ -872,6 +978,7 @@ impl ScriptHost {
             }
         }
     }
+
     fn goodbye(&self, k: &Key) {
         let (on, awake) = ctx(|c| {
             c.st.live.get_mut(k).map_or((false, false), |i| {
@@ -889,7 +996,9 @@ impl ScriptHost {
             c.st.timers.retain(|t| t.key != *k)
         });
     }
-    /// Makes sure every active script has a running copy, and calls Awake, OnEnable, Start and OnDisable when due.
+
+    /// Makes sure every active script has a running copy, and calls Awake, OnEnable, Start and
+    /// OnDisable when due.
     fn sync(&mut self) -> Vec<Key> {
         let wanted: Vec<(Id, Script)> = ctx(|c| {
             c.scene
@@ -905,7 +1014,8 @@ impl ScriptHost {
                 .collect()
         });
         let keys: Vec<Key> = wanted.iter().map(|(i, s)| (*i, s.path.clone())).collect();
-        // Drop scripts whose object or component is gone, but keep merely-inactive ones so they resume.
+        // Drop scripts whose object or component is gone, but keep merely-inactive ones so they
+        // resume.
         let asleep: Vec<Key> = ctx(|c| {
             let scene = &c.scene;
             c.st.live.retain(|k, _| {
@@ -943,9 +1053,15 @@ impl ScriptHost {
                 }
             });
         }
+
         type Flag = fn(&mut Instance) -> &mut bool;
-        let due =
-            |k: &Key, flag: Flag| ctx(|c| c.st.live.get_mut(k).is_some_and(|i| !std::mem::replace(flag(i), true)));
+        let due = |k: &Key, flag: Flag| {
+            ctx(|c| {
+                c.st.live
+                    .get_mut(k)
+                    .is_some_and(|i| !std::mem::replace(flag(i), true))
+            })
+        };
         for k in &keys {
             if due(k, |i| &mut i.awake) {
                 self.call(k, "Awake", vec![], false)
@@ -961,6 +1077,7 @@ impl ScriptHost {
         }
         keys
     }
+
     pub fn run(&mut self, func: &str, scene: &mut Scene, input: &Input, dt: f32) {
         self.begin(scene, input, dt);
         ctx(|c| {
@@ -983,9 +1100,11 @@ impl ScriptHost {
         }
         self.end(scene);
     }
+
     fn timers(&self) {
         let now = ctx(|c| c.st.time);
-        // A timer that fires several times in one frame is capped, so a tiny interval can't hang the game.
+        // A timer that fires several times in one frame is capped, so a tiny interval can't hang
+        // the game.
         for _ in 0..20 {
             let due: Vec<(Key, String)> = ctx(|c| {
                 let mut v = vec![];
@@ -1019,6 +1138,7 @@ impl ScriptHost {
             }
         });
     }
+
     /// OnMouseDown and friends, for the collider under the pointer.
     fn mouse(&self) {
         let any = ctx(|c| {
@@ -1033,7 +1153,8 @@ impl ScriptHost {
         }
         let (now, was, held, pressed) = ctx(|c| {
             let p = c.input.mouse_pos;
-            let inside = p.x >= 0.0 && p.y >= 0.0 && p.x <= c.input.screen.x && p.y <= c.input.screen.y;
+            let inside =
+                p.x >= 0.0 && p.y >= 0.0 && p.x <= c.input.screen.x && p.y <= c.input.screen.y;
             let hit = if inside {
                 c.scene
                     .main_camera()
@@ -1082,6 +1203,7 @@ impl ScriptHost {
             _ => {}
         }
     }
+
     pub fn collisions(&mut self, touches: &[Touch], scene: &mut Scene, input: &Input, dt: f32) {
         if touches.is_empty() {
             return;
@@ -1104,6 +1226,7 @@ impl ScriptHost {
         }
         self.end(scene);
     }
+
     /// Say goodbye to everything in the old scene and start the next one.
     pub fn change_scene(&mut self, scene: &mut Scene, next: Scene, name: &str, input: &Input) {
         self.begin(scene, input, 0.0);
@@ -1115,7 +1238,11 @@ impl ScriptHost {
                 .filter(|r| c.scene.get(**r).is_some_and(|o| o.keep))
                 .flat_map(|r| c.scene.tree(*r))
                 .collect();
-            c.st.live.keys().filter(|k| !stay.contains(&k.0)).cloned().collect()
+            c.st.live
+                .keys()
+                .filter(|k| !stay.contains(&k.0))
+                .cloned()
+                .collect()
         });
         for k in keys {
             self.goodbye(&k)
@@ -1128,6 +1255,7 @@ impl ScriptHost {
         });
         self.end(scene);
     }
+
     /// The game is closing.
     pub fn quit(&mut self, scene: &mut Scene, input: &Input) {
         self.begin(scene, input, 0.0);
@@ -1162,15 +1290,18 @@ fn syntax_error(engine: &Engine, text: &str) -> Option<(u32, u32, String)> {
 /// `forge3d --check`: report mistakes as file:line:column: error: message.
 pub fn check(path: &str) -> Result<(), String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{path}:1:1: error: {e}"))?;
-    build_engine(Arc::default()).compile(text).map(|_| ()).map_err(|e| {
-        let p = e.position();
-        format!(
-            "{path}:{}:{}: error: {}",
-            p.line().unwrap_or(1),
-            p.position().unwrap_or(1).max(1),
-            e.err_type()
-        )
-    })
+    build_engine(Arc::default())
+        .compile(text)
+        .map(|_| ())
+        .map_err(|e| {
+            let p = e.position();
+            format!(
+                "{path}:{}:{}: error: {}",
+                p.line().unwrap_or(1),
+                p.position().unwrap_or(1).max(1),
+                e.err_type()
+            )
+        })
 }
 
 pub const TEMPLATE: &str = r#"// Variables up here show in the Inspector. Use them below as this.speed
@@ -1198,7 +1329,11 @@ mod tests {
         assert_eq!((line, col), (2, 13));
         assert!(h.syntax("fn Update() {\n    foo(\n").is_some());
     }
-    fn run(src: &str, frames: usize, setup: impl FnOnce(&mut Scene, Id)) -> (Scene, Id, Vec<String>) {
+    fn run(
+        src: &str,
+        frames: usize,
+        setup: impl FnOnce(&mut Scene, Id),
+    ) -> (Scene, Id, Vec<String>) {
         let p = std::env::temp_dir().join(format!(
             "forge-{:?}-{}.rhai",
             std::thread::current().id(),
@@ -1219,6 +1354,7 @@ mod tests {
         std::fs::remove_file(p).ok();
         (s, id, h.log.drain(..).map(|l| l.1).collect())
     }
+
     #[test]
     fn unity_style_api_works() {
         let (s, id, log) = run(
@@ -1254,6 +1390,7 @@ mod tests {
         assert_eq!(o.renderer().unwrap().color, [1.0, 0.0, 0.0]);
         assert_eq!(s.objects.len(), 2);
     }
+
     #[test]
     fn inspector_fields_override_defaults() {
         let (s, id, log) = run(
@@ -1270,6 +1407,7 @@ mod tests {
         assert!(log.is_empty(), "{log:?}");
         assert_eq!(s.get(id).unwrap().transform.position.x, 7.0);
     }
+
     #[test]
     fn errors_and_endless_loops_are_contained() {
         assert_eq!(run("fn Update() { nope(); }", 3, |_, _| {}).2.len(), 1);
@@ -1278,6 +1416,7 @@ mod tests {
         let (s, _, log) = run("fn Update() { Destroy(gameObject); }", 2, |_, _| {});
         assert!(s.objects.is_empty() && log.is_empty(), "{log:?}");
     }
+
     #[test]
     fn debug_functions_work() {
         let p = std::env::temp_dir().join(format!("forge-debug-{}.rhai", std::process::id()));
@@ -1309,6 +1448,7 @@ mod tests {
         assert_eq!(h.log[0].2.as_ref().map(|l| l.line), Some(2), "{:?}", h.log);
         std::fs::remove_file(p).ok();
     }
+
     #[test]
     fn template_runs() {
         assert_eq!(run(TEMPLATE, 2, |_, _| {}).2.len(), 1);

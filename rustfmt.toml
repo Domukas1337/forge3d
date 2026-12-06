@@ -1,3 +1,6 @@
-# `cargo fmt` lays the code out the same way for everyone. Run it before committing.
-max_width = 120
+# How `cargo fmt` lays out the Rust code. These are stable options only.
+edition = "2021"
+max_width = 100
+newline_style = "Unix"
 use_field_init_shorthand = true
+use_try_shorthand = true

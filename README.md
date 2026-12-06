@@ -25,20 +25,20 @@ The files for the sample game are in `templates/`.
 
 ## Basics
 
-| To do this | Do that |
-|---|---|
-| Add an object | GameObject menu, or right-click in the Hierarchy |
-| Move / rotate / scale | W / E / R, then drag the handles (Ctrl snaps) |
-| Look around | Hold right mouse, fly with WASD + Q/E. Scroll zooms, middle mouse pans |
-| Focus on an object | F |
-| Attach a script | Drag it from Project onto an object, or use Add Component |
-| Make a child object | Drag one object onto another in the Hierarchy |
-| Add a light | GameObject > Light. Sky settings are in the Lighting tab |
-| Play / stop | Ctrl+P. Changes made while playing are undone when you stop, like in Unity |
-| Copy / delete / undo / redo / save | Ctrl+D / Delete / Ctrl+Z / Ctrl+Y / Ctrl+S |
-| Make UI | GameObject > UI: Canvas, Panel, Image, Text, Button, Slider, Toggle, Input Field |
-| Arrange UI | In the Game tab: click an element, drag it, drag a corner to resize. Anchors are in the Inspector |
-| Make it look right | Lighting tab: sky, fog, Exposure, Tone Mapping and the sun |
+| To do this                         | Do that                                                                                           |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Add an object                      | GameObject menu, or right-click in the Hierarchy                                                  |
+| Move / rotate / scale              | W / E / R, then drag the handles (Ctrl snaps)                                                     |
+| Look around                        | Hold right mouse, fly with WASD + Q/E. Scroll zooms, middle mouse pans                            |
+| Focus on an object                 | F                                                                                                 |
+| Attach a script                    | Drag it from Project onto an object, or use Add Component                                         |
+| Make a child object                | Drag one object onto another in the Hierarchy                                                     |
+| Add a light                        | GameObject > Light. Sky settings are in the Lighting tab                                          |
+| Play / stop                        | Ctrl+P. Changes made while playing are undone when you stop, like in Unity                        |
+| Copy / delete / undo / redo / save | Ctrl+D / Delete / Ctrl+Z / Ctrl+Y / Ctrl+S                                                        |
+| Make UI                            | GameObject > UI: Canvas, Panel, Image, Text, Button, Slider, Toggle, Input Field                  |
+| Arrange UI                         | In the Game tab: click an element, drag it, drag a corner to resize. Anchors are in the Inspector |
+| Make it look right                 | Lighting tab: sky, fog, Exposure, Tone Mapping and the sun                                        |
 
 ### UI
 
@@ -84,16 +84,16 @@ Tab or Enter uses the marked one, the up and down keys move, Esc closes the box,
 
 Functions for scripts (color and seconds can be left out):
 
-| Function | What it does |
-|---|---|
-| `Debug.Log(x)`, `LogWarning`, `LogError` | Write to the Console. Click the file name there to open that line |
-| `Debug.Assert(ok, message)` | Log an error if `ok` is false |
-| `Debug.Watch(name, value)` | Show a live value in the Debug tab |
-| `Debug.Break()` | Pause the game |
-| `Debug.DrawLine(a, b, color, seconds)` | Draw a line in the world |
-| `Debug.DrawRay(start, direction, color, seconds)` | Draw a line from a point |
-| `Debug.DrawSphere(center, radius, color, seconds)` | Draw a wire sphere |
-| `Debug.DrawBox(center, size, color, seconds)` | Draw a wire box |
+| Function                                           | What it does                                                      |
+| -------------------------------------------------- | ----------------------------------------------------------------- |
+| `Debug.Log(x)`, `LogWarning`, `LogError`           | Write to the Console. Click the file name there to open that line |
+| `Debug.Assert(ok, message)`                        | Log an error if `ok` is false                                     |
+| `Debug.Watch(name, value)`                         | Show a live value in the Debug tab                                |
+| `Debug.Break()`                                    | Pause the game                                                    |
+| `Debug.DrawLine(a, b, color, seconds)`             | Draw a line in the world                                          |
+| `Debug.DrawRay(start, direction, color, seconds)`  | Draw a line from a point                                          |
+| `Debug.DrawSphere(center, radius, color, seconds)` | Draw a wire sphere                                                |
+| `Debug.DrawBox(center, size, color, seconds)`      | Draw a wire box                                                   |
 
 In the editor:
 
@@ -116,31 +116,36 @@ The editor listens on port 7707, reachable from this computer only.
 
 Everything is in `src/`. Each file starts with a comment that says what it is for.
 
-| File | What it does |
-|---|---|
-| `main.rs` | Starts the editor, a built game, or a command-line tool |
-| `launcher.rs` | The start window: pick or make a project |
-| `project.rs` | Project folders and their `project.forge` file |
-| `editor.rs` | The editor window: menus, tabs, play mode, undo, the Script Editor tab |
-| `inspector.rs` | The Inspector and Lighting tabs |
-| `viewport.rs` | The Scene tab: camera, picking and move/rotate/scale handles |
-| `theme.rs` | The editor's colours and fonts |
-| `scene.rs` | The data: GameObjects, Transforms and every component, saved as JSON |
-| `render.rs`, `shader.wgsl` | Drawing the scene with wgpu: lights, shadows, sky, fog, tone mapping |
-| `mesh.rs` | Built-in shapes and the OBJ loader |
-| `physics.rs` | Rigidbodies and colliders, through Rapier |
-| `audio.rs` | Sound, through rodio |
-| `canvas.rs` | The UI: layout, drawing and input for Canvas, Image, Text, Button, Slider, Toggle, Input Field |
-| `game.rs` | One running game, shared by Play mode and built games |
-| `player.rs` | A built game: the engine without the editor |
-| `build.rs` | Packs a project into a game for Linux or Windows |
-| `script.rs` | Runs the Rhai scripts and calls Start, Update and friends |
-| `bind.rs` | Everything scripts can use, named after Unity's API |
-| `api.rs`, `docs/api.txt` | The list of that API, for suggestions and the documentation page |
-| `complete.rs`, `highlight.rs`, `textkeys.rs` | The Script Editor: suggestions, colours, keyboard commands |
-| `debug.rs`, `dap.rs` | The script debugger, and VS Code's connection to it |
+| File                                         | What it does                                                                                   |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `main.rs`                                    | Starts the editor, a built game, or a command-line tool                                        |
+| `launcher.rs`                                | The start window: pick or make a project                                                       |
+| `project.rs`                                 | Project folders and their `project.forge` file                                                 |
+| `editor.rs`                                  | The editor window: menus, tabs, play mode, undo, the Script Editor tab                         |
+| `inspector.rs`                               | The Inspector and Lighting tabs                                                                |
+| `viewport.rs`                                | The Scene tab: camera, picking and move/rotate/scale handles                                   |
+| `theme.rs`                                   | The editor's colours and fonts                                                                 |
+| `scene.rs`                                   | The data: GameObjects, Transforms and every component, saved as JSON                           |
+| `render.rs`, `shader.wgsl`                   | Drawing the scene with wgpu: lights, shadows, sky, fog, tone mapping                           |
+| `mesh.rs`                                    | Built-in shapes and the OBJ loader                                                             |
+| `physics.rs`                                 | Rigidbodies and colliders, through Rapier                                                      |
+| `audio.rs`                                   | Sound, through rodio                                                                           |
+| `canvas.rs`                                  | The UI: layout, drawing and input for Canvas, Image, Text, Button, Slider, Toggle, Input Field |
+| `game.rs`                                    | One running game, shared by Play mode and built games                                          |
+| `player.rs`                                  | A built game: the engine without the editor                                                    |
+| `build.rs`                                   | Packs a project into a game for Linux or Windows                                               |
+| `script.rs`                                  | Runs the Rhai scripts and calls Start, Update and friends                                      |
+| `bind.rs`                                    | Everything scripts can use, named after Unity's API                                            |
+| `api.rs`, `docs/api.txt`                     | The list of that API, for suggestions and the documentation page                               |
+| `complete.rs`, `highlight.rs`, `textkeys.rs` | The Script Editor: suggestions, colours, keyboard commands                                     |
+| `debug.rs`, `dap.rs`                         | The script debugger, and VS Code's connection to it                                            |
 
-Before sending a change, run `cargo fmt` (the layout rules are in `rustfmt.toml`), `cargo clippy` and `cargo test`.
+## Formatting
+
+    cargo fmt                      # Rust, set up in rustfmt.toml
+    npx prettier@3 --write .       # JavaScript, JSON, HTML and Markdown, set up in .prettierrc
+
+Before sending a change, also run `cargo clippy` and `cargo test`.
 
 ## License
 

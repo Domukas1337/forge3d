@@ -299,7 +299,11 @@ impl Doc {
     }
     /// Ctrl+] and Ctrl+[: indent or outdent the lines, wherever the cursor is.
     pub fn indent_lines(&mut self) {
-        let changes = self.starts().into_iter().map(|s| (s, 0, INDENT.to_string())).collect();
+        let changes = self
+            .starts()
+            .into_iter()
+            .map(|s| (s, 0, INDENT.to_string()))
+            .collect();
         self.apply(changes)
     }
 }
@@ -315,7 +319,10 @@ pub const HELP: &[(&str, &str)] = &[
     ("Ctrl+Enter", "new line below"),
     ("Ctrl+Shift+Enter", "new line above"),
     ("Ctrl+L", "select line"),
-    ("Ctrl+C / Ctrl+X", "copy / cut line when nothing is selected"),
+    (
+        "Ctrl+C / Ctrl+X",
+        "copy / cut line when nothing is selected",
+    ),
     ("Home", "first character, then line start"),
     ("F8 / Shift+F8", "next / previous problem"),
     ("Ctrl+Space", "suggestions"),
@@ -401,7 +408,10 @@ pub fn keys(ui: &Ui, id: Id, text: &mut String) -> bool {
     } else if doc.anchor == doc.cursor {
         // Copy or cut with nothing selected takes the whole line.
         let ev = ui.input_mut(|i| {
-            let p = i.events.iter().position(|e| matches!(e, Event::Copy | Event::Cut))?;
+            let p = i
+                .events
+                .iter()
+                .position(|e| matches!(e, Event::Copy | Event::Cut))?;
             Some(i.events.remove(p))
         });
         match ev {
@@ -430,10 +440,12 @@ pub fn keys(ui: &Ui, id: Id, text: &mut String) -> bool {
 /// Put the text cursor somewhere, as a byte offset, and give the text box focus.
 pub fn place(ui: &Ui, id: Id, text: &str, byte: usize) {
     let mut state = egui::TextEdit::load_state(ui.ctx(), id).unwrap_or_default();
-    state.cursor.set_char_range(Some(CCursorRange::one(CCursor::new(char_at(
-        text,
-        byte.min(text.len()),
-    )))));
+    state
+        .cursor
+        .set_char_range(Some(CCursorRange::one(CCursor::new(char_at(
+            text,
+            byte.min(text.len()),
+        )))));
     egui::TextEdit::store_state(ui.ctx(), id, state);
     ui.memory_mut(|m| m.request_focus(id));
 }
@@ -574,7 +586,10 @@ mod tests {
     }
     #[test]
     fn new_lines_keep_indentation() {
-        assert_eq!(run("    let a = 1;|", |d| d.newline()), "    let a = 1;\n    |");
+        assert_eq!(
+            run("    let a = 1;|", |d| d.newline()),
+            "    let a = 1;\n    |"
+        );
         assert_eq!(run("fn a() {|}", |d| d.newline()), "fn a() {\n    |\n}");
         assert_eq!(run("  if x {|", |d| d.newline()), "  if x {\n      |");
         assert_eq!(run("  a|b\nc", |d| d.open_line(false)), "  ab\n  |\nc");

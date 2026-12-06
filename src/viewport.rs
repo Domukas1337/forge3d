@@ -1,13 +1,17 @@
 //! The Scene tab: fly camera, click-to-select and the move/rotate/scale handles.
+
 use crate::{
     editor::{Drag, Editor},
     render::View,
     scene::*,
     theme,
 };
-use eframe::egui::{self, pos2, Align2, Color32, FontId, Key, PointerButton, Pos2, Rect, Sense, Stroke, Ui};
+use eframe::egui::{
+    self, pos2, Align2, Color32, FontId, Key, PointerButton, Pos2, Rect, Sense, Stroke, Ui,
+};
 use glam::*;
 
+/// What dragging in the Scene tab does.
 #[derive(Clone, Copy, PartialEq)]
 pub enum Tool {
     Hand,
@@ -16,6 +20,7 @@ pub enum Tool {
     Scale,
 }
 
+/// The camera of the Scene tab.
 pub struct SceneCam {
     pub pivot: Vec3,
     pub dist: f32,
@@ -23,6 +28,7 @@ pub struct SceneCam {
     pub pitch: f32,
     speed: f32,
 }
+
 impl Default for SceneCam {
     fn default() -> Self {
         Self {
@@ -34,13 +40,16 @@ impl Default for SceneCam {
         }
     }
 }
+
 impl SceneCam {
     pub fn rot(&self) -> Quat {
         quat_from_euler(vec3(self.pitch, self.yaw, 0.0))
     }
+
     pub fn pos(&self) -> Vec3 {
         self.pivot - self.rot() * Vec3::Z * self.dist
     }
+
     pub fn view(&self) -> View {
         View {
             pos: self.pos(),
@@ -52,6 +61,7 @@ impl SceneCam {
             ortho: None,
         }
     }
+
     pub fn frame(&mut self, scene: &Scene, id: Id) {
         let (s, _, t) = scene.world_matrix(id).to_scale_rotation_translation();
         let big = match scene.get(id).and_then(|o| o.renderer()).map(|r| &r.mesh) {
@@ -71,6 +81,7 @@ pub struct Proj {
     rect: Rect,
     eye: Vec3,
 }
+
 impl Proj {
     pub fn new(view: &View, rect: Rect) -> Self {
         let vp = view.matrix(rect.width() / rect.height());
@@ -81,6 +92,7 @@ impl Proj {
             eye: view.pos,
         }
     }
+
     fn screen(&self, p: Vec3) -> Option<Pos2> {
         let c = self.vp * p.extend(1.0);
         if c.w < 0.02 {
@@ -91,6 +103,7 @@ impl Proj {
             self.rect.center().y - c.y / c.w * self.rect.height() / 2.0,
         ))
     }
+
     pub fn ray(&self, p: Pos2) -> (Vec3, Vec3) {
         let n = vec2(
             (p.x - self.rect.center().x) / self.rect.width() * 2.0,
@@ -99,11 +112,13 @@ impl Proj {
         let d = self.inv.project_point3(n.extend(0.5)) - self.eye;
         (self.eye, d.normalize())
     }
+
     fn line(&self, ui: &Ui, a: Vec3, b: Vec3, s: Stroke) {
         if let (Some(a), Some(b)) = (self.screen(a), self.screen(b)) {
             ui.painter().line_segment([a, b], s);
         }
     }
+
     fn circle(&self, ui: &Ui, c: Vec3, u: Vec3, v: Vec3, s: Stroke) {
         let p = |i: i32| {
             let a = i as f32 / 48.0 * std::f32::consts::TAU;
@@ -114,6 +129,7 @@ impl Proj {
         }
     }
 }
+
 fn seg_dist(p: Pos2, a: Pos2, b: Pos2) -> f32 {
     let d = b - a;
     let t = if d.length_sq() > 0.0 {
@@ -123,6 +139,7 @@ fn seg_dist(p: Pos2, a: Pos2, b: Pos2) -> f32 {
     };
     (a + d * t).distance(p)
 }
+
 /// How far along the axis line the mouse ray passes closest.
 fn axis_param(o: Vec3, axis: Vec3, ro: Vec3, rd: Vec3) -> Option<f32> {
     let b = axis.dot(rd);
@@ -133,6 +150,7 @@ fn axis_param(o: Vec3, axis: Vec3, ro: Vec3, rd: Vec3) -> Option<f32> {
     let w = o - ro;
     Some((b * rd.dot(w) - axis.dot(w)) / den)
 }
+
 fn plane_hit(o: Vec3, n: Vec3, ro: Vec3, rd: Vec3) -> Option<Vec3> {
     let d = n.dot(rd);
     if d.abs() < 1e-3 {
@@ -153,6 +171,7 @@ pub struct GizmoDrag {
     axis: Vec3,
     mouse: Pos2,
 }
+
 const COLORS: [Color32; 3] = [
     Color32::from_rgb(219, 62, 29),
     Color32::from_rgb(154, 243, 72),
@@ -175,9 +194,14 @@ pub fn scene_tab(ed: &mut Editor, ui: &mut Ui) {
     let ppp = ui.ctx().pixels_per_point();
     let size = [(rect.width() * ppp) as u32, (rect.height() * ppp) as u32];
     let sel = ed.selected;
-    let tex = ed
-        .renderer
-        .render(&mut ed.scene_target, size, &ed.scene, &view, ed.show_grid, sel);
+    let tex = ed.renderer.render(
+        &mut ed.scene_target,
+        size,
+        &ed.scene,
+        &view,
+        ed.show_grid,
+        sel,
+    );
     ui.painter().image(
         tex,
         rect,
@@ -198,6 +222,7 @@ pub fn scene_tab(ed: &mut Editor, ui: &mut Ui) {
             ed.select(hit);
         }
     }
+
     // Drop scripts or models from the Project tab straight onto the scene.
     if let Some(drag) = resp.dnd_release_payload::<Drag>() {
         if let (Drag::Asset(path), Some(p)) = (&*drag, ui.input(|i| i.pointer.latest_pos())) {
@@ -238,12 +263,10 @@ fn toolbar(ed: &mut Editor, ui: &mut Ui) {
                 ui.toggle_value(&mut ed.snap, "Snap")
                     .on_hover_text("Snap while dragging. Holding Ctrl does the same.");
                 if ui.available_width() > 400.0 {
+                    let help =
+                        "Right-drag: look · WASD: fly · Middle: pan · Scroll: zoom · F: focus";
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(
-                            egui::RichText::new("Right-drag: look · WASD: fly · Middle: pan · Scroll: zoom · F: focus")
-                                .small()
-                                .color(theme::DIM),
-                        );
+                        ui.label(egui::RichText::new(help).small().color(theme::DIM));
                     });
                 }
             });
@@ -268,7 +291,11 @@ fn camera_input(ed: &mut Editor, ui: &Ui, resp: &egui::Response) {
         c.pitch = (c.pitch + delta.y * 0.2).clamp(-89.0, 89.0);
         c.pivot = p + c.rot() * Vec3::Z * c.dist; // turn in place
         let k = |k| ui.input(|i| i.key_down(k)) as i32 as f32;
-        let d = vec3(k(Key::D) - k(Key::A), k(Key::E) - k(Key::Q), k(Key::W) - k(Key::S));
+        let d = vec3(
+            k(Key::D) - k(Key::A),
+            k(Key::E) - k(Key::Q),
+            k(Key::W) - k(Key::S),
+        );
         if scroll != 0.0 {
             c.speed = (c.speed * (1.0 + scroll * 0.003)).clamp(0.5, 60.0)
         }
@@ -295,7 +322,10 @@ fn icons(ed: &Editor, ui: &Ui, proj: &Proj, resp: &egui::Response) -> Option<Id>
     let mut hit: Option<(f32, Id)> = None;
     for (&id, o) in &ed.scene.objects {
         if !ed.scene.is_active(id)
-            || (o.light().is_none() && o.camera().is_none() && o.audio().is_none() && o.particles().is_none())
+            || (o.light().is_none()
+                && o.camera().is_none()
+                && o.audio().is_none()
+                && o.particles().is_none())
         {
             continue;
         }
@@ -370,8 +400,13 @@ fn icons(ed: &Editor, ui: &Ui, proj: &Proj, resp: &egui::Response) -> Option<Id>
             } else {
                 ("*", theme::YELLOW)
             };
-            ui.painter()
-                .text(p, Align2::CENTER_CENTER, mark, FontId::proportional(20.0), col);
+            ui.painter().text(
+                p,
+                Align2::CENTER_CENTER,
+                mark,
+                FontId::proportional(20.0),
+                col,
+            );
         }
         if let Some(m) = resp.interact_pointer_pos() {
             let d = m.distance(p);
@@ -380,6 +415,7 @@ fn icons(ed: &Editor, ui: &Ui, proj: &Proj, resp: &egui::Response) -> Option<Id>
             }
         }
     }
+
     // Green wireframe for the selected object's collider.
     if let Some(id) = ed.selected.filter(|_| !ed.show_colliders) {
         collider_wire(ed, ui, proj, id)
@@ -415,8 +451,13 @@ fn collider_wire(ed: &Editor, ui: &Ui, proj: &Proj, id: Id) {
             for i in 0..8usize {
                 for b in 0..3 {
                     if i & (1 << b) == 0 {
-                        let p =
-                            |i: usize| t((vec3((i & 1) as f32, (i >> 1 & 1) as f32, (i >> 2 & 1) as f32) - 0.5) * size);
+                        let p = |i: usize| {
+                            t(
+                                (vec3((i & 1) as f32, (i >> 1 & 1) as f32, (i >> 2 & 1) as f32)
+                                    - 0.5)
+                                    * size,
+                            )
+                        };
                         proj.line(ui, p(i), p(i | 1 << b), s);
                     }
                 }
@@ -429,7 +470,9 @@ fn collider_wire(ed: &Editor, ui: &Ui, proj: &Proj, id: Id) {
                     for b in 0..3 {
                         if i & (1 << b) == 0 {
                             let p = |i: usize| {
-                                c + (vec3((i & 1) as f32, (i >> 1 & 1) as f32, (i >> 2 & 1) as f32) - 0.5) * size
+                                c + (vec3((i & 1) as f32, (i >> 1 & 1) as f32, (i >> 2 & 1) as f32)
+                                    - 0.5)
+                                    * size
                             };
                             proj.line(ui, p(i), p(i | 1 << b), s);
                         }
@@ -456,11 +499,17 @@ fn collider_wire(ed: &Editor, ui: &Ui, proj: &Proj, id: Id) {
                 )
             }
             for d in [Vec3::X, -Vec3::X, Vec3::Z, -Vec3::Z] {
-                proj.line(ui, t(d * radius + Vec3::Y * h), t(d * radius - Vec3::Y * h), s)
+                proj.line(
+                    ui,
+                    t(d * radius + Vec3::Y * h),
+                    t(d * radius - Vec3::Y * h),
+                    s,
+                )
             }
         }
     }
 }
+
 /// Debug.Draw lines, and every collider if that is switched on.
 pub fn debug_shapes(ed: &Editor, ui: &Ui, proj: &Proj) {
     if ed.show_icons {
@@ -489,7 +538,9 @@ fn gizmo(ed: &mut Editor, ui: &Ui, proj: &Proj, resp: &egui::Response) -> bool {
         return false;
     }
     let o = ed.scene.world_position(id);
-    let Some(so) = proj.screen(o) else { return false };
+    let Some(so) = proj.screen(o) else {
+        return false;
+    };
     let q = ed.scene.world_rotation(id);
     // Scale always works along the object's own axes.
     let frame = if ed.local || ed.tool == Tool::Scale {
@@ -502,7 +553,8 @@ fn gizmo(ed: &mut Editor, ui: &Ui, proj: &Proj, resp: &egui::Response) -> bool {
     let mouse = ui
         .input(|i| i.pointer.latest_pos())
         .filter(|_| resp.contains_pointer() || ed.drag.is_some());
-    let others = ui.input(|i| i.pointer.secondary_down() || i.pointer.middle_down() || i.modifiers.alt);
+    let others =
+        ui.input(|i| i.pointer.secondary_down() || i.pointer.middle_down() || i.modifiers.alt);
 
     let mut hover = None;
     let ring = |a: usize, i: i32| {
@@ -511,13 +563,20 @@ fn gizmo(ed: &mut Editor, ui: &Ui, proj: &Proj, resp: &egui::Response) -> bool {
     };
     if let (Some(m), None, false) = (mouse, &ed.drag, others) {
         let mut best = 9.0;
-        for a in 0..3 {
+        for (a, axis) in axes.iter().enumerate() {
             let d = if ed.tool == Tool::Rotate {
                 (0..48)
-                    .filter_map(|i| Some(seg_dist(m, proj.screen(ring(a, i))?, proj.screen(ring(a, i + 1))?)))
+                    .filter_map(|i| {
+                        Some(seg_dist(
+                            m,
+                            proj.screen(ring(a, i))?,
+                            proj.screen(ring(a, i + 1))?,
+                        ))
+                    })
                     .fold(f32::MAX, f32::min)
             } else {
-                proj.screen(o + axes[a] * size).map_or(f32::MAX, |e| seg_dist(m, so, e))
+                proj.screen(o + *axis * size)
+                    .map_or(f32::MAX, |e| seg_dist(m, so, e))
             };
             if d < best {
                 best = d;
@@ -531,13 +590,19 @@ fn gizmo(ed: &mut Editor, ui: &Ui, proj: &Proj, resp: &egui::Response) -> bool {
     let start_at = ui.input(|i| i.pointer.press_origin());
     if let (true, Some(h), Some(m)) = (
         resp.drag_started_by(PointerButton::Primary)
-            || (resp.is_pointer_button_down_on() && ed.drag.is_none() && ui.input(|i| i.pointer.primary_pressed())),
+            || (resp.is_pointer_button_down_on()
+                && ed.drag.is_none()
+                && ui.input(|i| i.pointer.primary_pressed())),
         hover,
         start_at,
     ) {
         let axis = if h < 3 { axes[h] } else { Vec3::ZERO };
         let (ro, rd) = proj.ray(m);
-        let normal = if h == 3 { (o - proj.eye).normalize() } else { axis };
+        let normal = if h == 3 {
+            (o - proj.eye).normalize()
+        } else {
+            axis
+        };
         let hit = plane_hit(o, normal, ro, rd).unwrap_or(o);
         let start = if h < 3 {
             axis_param(o, axis, ro, rd).unwrap_or(0.0)
@@ -580,7 +645,8 @@ fn gizmo(ed: &mut Editor, ui: &Ui, proj: &Proj, resp: &egui::Response) -> bool {
                 if let Some(h) = plane_hit(d.pos, d.axis, ro, rd) {
                     let (a, b) = (d.start_hit - d.pos, h - d.pos);
                     let ang = d.axis.dot(a.cross(b)).atan2(a.dot(b));
-                    let r = Quat::from_axis_angle(d.axis, sn(ang.to_degrees(), 15.0).to_radians()) * d.rot;
+                    let r = Quat::from_axis_angle(d.axis, sn(ang.to_degrees(), 15.0).to_radians())
+                        * d.rot;
                     ed.scene.set_world_rotation(id, r);
                 }
             }
@@ -592,7 +658,10 @@ fn gizmo(ed: &mut Editor, ui: &Ui, proj: &Proj, resp: &egui::Response) -> bool {
                         s[d.handle] = d.scale[d.handle] * k;
                     }
                 } else {
-                    s *= sn((1.0 + (m.x - d.mouse.x - (m.y - d.mouse.y)) * 0.01).max(0.01), 0.1);
+                    s *= sn(
+                        (1.0 + (m.x - d.mouse.x - (m.y - d.mouse.y)) * 0.01).max(0.01),
+                        0.1,
+                    );
                 }
                 if let Some(o) = ed.scene.get_mut(id) {
                     o.transform.scale = s
@@ -601,10 +670,13 @@ fn gizmo(ed: &mut Editor, ui: &Ui, proj: &Proj, resp: &egui::Response) -> bool {
             Tool::Hand => {}
         }
     }
+
     // Draw.
     let active = ed.drag.as_ref().map(|d| d.handle).or(hover);
     let o = ed.scene.world_position(id);
-    let Some(so) = proj.screen(o) else { return false };
+    let Some(so) = proj.screen(o) else {
+        return false;
+    };
     let paint = ui.painter();
     for a in 0..3 {
         let col = if active == Some(a) { LIT } else { COLORS[a] };
@@ -670,7 +742,8 @@ fn compass(ed: &mut Editor, ui: &Ui, rect: Rect, resp: &egui::Response) -> bool 
         over |= hot;
         let col = if hot { LIT } else { COLORS[*a] };
         if *pos {
-            ui.painter().line_segment([c, *p], Stroke::new(2.0_f32, col));
+            ui.painter()
+                .line_segment([c, *p], Stroke::new(2.0_f32, col));
             ui.painter().circle_filled(*p, 8.0, col);
             ui.painter().text(
                 *p,

@@ -1,8 +1,10 @@
 //! Built-in shapes and the OBJ loader.
+
 use crate::scene::MeshKind;
 use glam::*;
 use std::f32::consts::{PI, TAU};
 
+/// A corner of a triangle.
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct Vertex {
@@ -11,6 +13,7 @@ pub struct Vertex {
     pub uv: [f32; 2],
 }
 
+/// A 3D shape made of triangles.
 #[derive(Default)]
 pub struct Mesh {
     pub verts: Vec<Vertex>,
@@ -55,6 +58,7 @@ impl Mesh {
         }
         Ok(m)
     }
+
     fn face(&mut self, c: Vec3, u: Vec3, v: Vec3, n: Vec3) {
         let b = self.verts.len() as u32;
         for (p, uv) in [
@@ -71,19 +75,22 @@ impl Mesh {
         }
         self.indices.extend([b, b + 1, b + 2, b, b + 2, b + 3]);
     }
+
     /// Make every triangle face the way its normals point.
     fn fix_winding(&mut self) {
-        for t in self.indices.chunks_exact_mut(3) {
+        for t in self.indices.as_chunks_mut::<3>().0 {
             let [a, b, c] = [0, 1, 2].map(|i| self.verts[t[i] as usize]);
-            let g = (Vec3::from(b.pos) - Vec3::from(a.pos)).cross(Vec3::from(c.pos) - Vec3::from(a.pos));
+            let g = (Vec3::from(b.pos) - Vec3::from(a.pos))
+                .cross(Vec3::from(c.pos) - Vec3::from(a.pos));
             if g.dot(Vec3::from(a.normal) + Vec3::from(b.normal) + Vec3::from(c.normal)) < 0.0 {
                 t.swap(1, 2)
             }
         }
     }
+
     pub fn raycast(&self, o: Vec3, d: Vec3) -> Option<f32> {
         let mut best: Option<f32> = None;
-        for t in self.indices.chunks_exact(3) {
+        for t in self.indices.as_chunks::<3>().0 {
             let [a, b, c] = [0, 1, 2].map(|i| Vec3::from(self.verts[t[i] as usize].pos));
             let (e1, e2) = (b - a, c - a);
             let p = d.cross(e2);
@@ -103,6 +110,7 @@ impl Mesh {
         best
     }
 }
+
 fn cube() -> Mesh {
     let mut m = Mesh::default();
     for (n, u, v) in [
@@ -116,6 +124,7 @@ fn cube() -> Mesh {
     }
     m
 }
+
 fn arc(y0: f32, a: f32, b: f32, n: usize) -> Vec<(Vec2, Vec2)> {
     (0..=n)
         .map(|i| {
@@ -124,6 +133,7 @@ fn arc(y0: f32, a: f32, b: f32, n: usize) -> Vec<(Vec2, Vec2)> {
         })
         .collect()
 }
+
 /// Spin a (radius, height) outline around the Y axis.
 fn lathe(profile: &[(Vec2, Vec2)]) -> Mesh {
     const SEG: u32 = 40;
@@ -131,7 +141,10 @@ fn lathe(profile: &[(Vec2, Vec2)]) -> Mesh {
     for s in 0..=SEG {
         let (sin, cos) = (s as f32 / SEG as f32 * TAU).sin_cos();
         for (i, (p, n)) in profile.iter().enumerate() {
-            let uv = [s as f32 / SEG as f32, 1.0 - i as f32 / (profile.len() - 1) as f32];
+            let uv = [
+                s as f32 / SEG as f32,
+                1.0 - i as f32 / (profile.len() - 1) as f32,
+            ];
             m.verts.push(Vertex {
                 pos: [p.x * cos, p.y, p.x * sin],
                 normal: [n.x * cos, n.y, n.x * sin],
@@ -148,6 +161,7 @@ fn lathe(profile: &[(Vec2, Vec2)]) -> Mesh {
     }
     m
 }
+
 fn obj(text: &str) -> Result<Mesh, String> {
     let (mut ps, mut ns, mut ts, mut m) = (vec![], vec![], vec![], Mesh::default());
     for line in text.lines() {
@@ -159,6 +173,7 @@ fn obj(text: &str) -> Result<Mesh, String> {
                 if v.len() < 3 {
                     return Err(format!("bad line: {line}"));
                 }
+
                 // OBJ is right-handed and we are left-handed, so mirror X.
                 let v = vec3(-v[0], v[1], v[2]);
                 if tag == "v" {
@@ -189,7 +204,9 @@ fn obj(text: &str) -> Result<Mesh, String> {
                 }
                 for i in 1..poly.len().saturating_sub(1) {
                     let t = [poly[0], poly[i + 1], poly[i]]; // order flipped by the mirror
-                    let flat = (t[1].0 - t[0].0).cross(t[2].0 - t[0].0).normalize_or(Vec3::Y);
+                    let flat = (t[1].0 - t[0].0)
+                        .cross(t[2].0 - t[0].0)
+                        .normalize_or(Vec3::Y);
                     for (p, n, uv) in t {
                         m.indices.push(m.verts.len() as u32);
                         m.verts.push(Vertex {
@@ -208,6 +225,7 @@ fn obj(text: &str) -> Result<Mesh, String> {
     }
     Ok(m)
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;
